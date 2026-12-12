@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WorldManager } from './worlds/worldManager.js';
 import { EnemyManager } from './enemies/enemyManager.js';
 
 // ==================== SCENE ====================
