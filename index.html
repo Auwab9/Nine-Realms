@@ -1,0 +1,39 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alamatis'</title>
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Three.js library -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+        }
+    }
+    </script>
+</head>
+<body>
+    <!-- Game interface -->
+    <div id="hud">
+        <h1>Alamatis'</h1>
+
+        <div id="player-stats">
+            <p>Level: <span id="level">1</span></p>
+            <p>HP: <span id="health">100</span>/100</p>
+            <p>XP: <span id="xp">0</span>/100</p>
+            <p>Gold: <span id="gold">0</span></p>
+        </div>
+    </div>
+
+    <!-- Game rendering area -->
+    <div id="game-container"></div>
+
+    <!-- Game logic -->
+    <script type="module" src="js/game.js"></script>
+</body>
+</html>
+ 

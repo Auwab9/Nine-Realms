@@ -1,0 +1,56 @@
+ 
+/* Global settings */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #101418;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
+
+/* Game rendering area */
+#game-container {
+    width: 100vw;
+    height: 100vh;
+}
+
+canvas {
+    display: block;
+}
+
+/* Heads-up display */
+#hud {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    padding: 15px;
+    min-width: 200px;
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid #c9a45c;
+    border-radius: 8px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+/* Game title */
+#hud h1 {
+    color: #c9a45c;
+    font-size: 24px;
+    margin-bottom: 12px;
+}
+
+/* Player statistics */
+#player-stats p {
+    margin: 6px 0;
+    font-size: 14px;
+}
+
+#level  { color: #ffffff; }
+#health { color: #ff5555; }
+#xp     { color: #55bbff; }
+#gold   { color: #ffd700; }
