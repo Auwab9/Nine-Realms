@@ -31,124 +31,9 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.getElementById("game-container")
     .appendChild(renderer.domElement);
 
-// ==================== WORLD ====================
-const world = new THREE.Group();
-scene.add(world);
-
-// Grass terrain
-const terrain = new THREE.Mesh(
-    new THREE.PlaneGeometry(100, 100),
-    new THREE.MeshBasicMaterial({ color: 0x426b35 })
-);
-
-world.add(terrain);
-
-// Temporary terrain grid
-const grid = new THREE.GridHelper(100, 100, 0x304e29, 0x385c30);
-grid.rotation.x = Math.PI / 2;
-grid.position.z = 0.01;
-world.add(grid);
-
-// ==================== TERRAIN VARIATION ====================
-function createPath(x, y, width, height) {
-    const path = new THREE.Mesh(
-        new THREE.PlaneGeometry(width, height),
-        new THREE.MeshBasicMaterial({ color: 0x9c8054 })
-    );
-
-    path.position.set(x, y, 0.02);
-    world.add(path);
-}
-
-// Main crossroads
-createPath(0, 0, 3, 100);
-createPath(0, 0, 100, 3);
-
-// Starting area
-const clearing = new THREE.Mesh(
-    new THREE.CircleGeometry(4, 48),
-    new THREE.MeshBasicMaterial({ color: 0xb49a70 })
-);
-
-clearing.position.set(0, 0, 0.03);
-world.add(clearing);
-
-// Hide the temporary grid
-grid.visible = false;
-
-// ==================== ENVIRONMENT ====================
-const obstacles = [];
-
-// Create a tree
-function createTree(x, y) {
-    const tree = new THREE.Group();
-
-    const trunk = new THREE.Mesh(
-        new THREE.CircleGeometry(0.25, 12),
-        new THREE.MeshBasicMaterial({ color: 0x654321 })
-    );
-
-    const leaves = new THREE.Mesh(
-        new THREE.CircleGeometry(0.9, 24),
-        new THREE.MeshBasicMaterial({ color: 0x20552b })
-    );
-
-    const canopy = new THREE.Mesh(
-        new THREE.CircleGeometry(0.65, 24),
-        new THREE.MeshBasicMaterial({ color: 0x347a36 })
-    );
-
-    trunk.position.z = 0.01;
-    leaves.position.z = 0.02;
-    canopy.position.set(-0.15, 0.2, 0.03);
-
-    tree.add(trunk, leaves, canopy);
-    tree.position.set(x, y, 0.05);
-
-    world.add(tree);
-
-    obstacles.push({ x, y, radius: 0.8 });
-}
-
-// Create a rock
-function createRock(x, y) {
-    const rock = new THREE.Mesh(
-        new THREE.CircleGeometry(0.5, 7),
-        new THREE.MeshBasicMaterial({ color: 0x858b91 })
-    );
-
-    rock.position.set(x, y, 0.05);
-    rock.scale.set(1.3, 0.8, 1);
-    rock.rotation.z = Math.random() * Math.PI;
-
-    world.add(rock);
-
-    obstacles.push({ x, y, radius: 0.65 });
-}
-
-// Generate environmental objects
-for (let i = 0; i < 120; i++) {
-    const x = THREE.MathUtils.randFloat(-47, 47);
-    const y = THREE.MathUtils.randFloat(-47, 47);
-
-    // Keep the player's starting area clear
-    if (Math.hypot(x, y) < 5 ||
-    Math.abs(x) < 2.5 ||
-    Math.abs(y) < 2.5) continue;
-
-    createTree(x, y);
-}
-
-for (let i = 0; i < 60; i++) {
-    const x = THREE.MathUtils.randFloat(-47, 47);
-    const y = THREE.MathUtils.randFloat(-47, 47);
-
-    if (Math.hypot(x, y) < 5 ||
-    Math.abs(x) < 2.5 ||
-    Math.abs(y) < 2.5) continue;
-
-    createRock(x, y);
-}
+// ==================== WORLD MANAGEMENT ====================
+const worldManager = new WorldManager(scene);
+const world = worldManager.loadWorld("starting_region");
 
 // ==================== PLAYER ====================
 const player = new THREE.Group();
@@ -254,13 +139,7 @@ function updatePlayer(delta) {
     }
 
     // Keep player within world boundaries
-    player.position.x = THREE.MathUtils.clamp(
-        player.position.x, -49.5, 49.5
-    );
-
-    player.position.y = THREE.MathUtils.clamp(
-        player.position.y, -49.5, 49.5
-    );
+    worldManager.constrainPosition(player.position);
 }
 
 // ==================== CAMERA TRACKING ====================
@@ -296,21 +175,8 @@ window.addEventListener("resize", () => {
 });
 
 // ==================== COLLISION DETECTION ====================
-const playerRadius = 0.4;
-
 function checkCollision(x, y) {
-    for (const obstacle of obstacles) {
-        const distance = Math.hypot(
-            x - obstacle.x,
-            y - obstacle.y
-        );
-
-        if (distance < playerRadius + obstacle.radius) {
-            return true;
-        }
-    }
-
-    return false;
+    return worldManager.checkCollision(x, y);
 }
 
 // ==================== ENEMY MANAGEMENT ====================
@@ -461,6 +327,7 @@ function animate() {
     requestAnimationFrame(animate);
 
     const delta = Math.min(clock.getDelta(), 0.05);
+    worldManager.update(delta);
 
     updatePlayer(delta);
     updateCamera(delta);
