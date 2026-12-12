@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-
+import { EnemyManager } from './enemies/enemyManager.js';
 
 // ==================== SCENE ====================
 const scene = new THREE.Scene();
@@ -212,6 +212,7 @@ const movement = new THREE.Vector2();
 const clock = new THREE.Clock();
 
 function updatePlayer(delta) {
+    if (playerStats.health <= 0) return;
     movement.set(0, 0);
 
     if (keys["KeyW"] || keys["ArrowUp"])
@@ -311,21 +312,164 @@ function checkCollision(x, y) {
     return false;
 }
 
+// ==================== ENEMY MANAGEMENT ====================
+const enemyManager = new EnemyManager(
+    world,
+    player,
+    playerStats,
+    checkCollision
+);
+
+enemyManager.spawnEnemies();
+
+// ==================== PLAYER COMBAT ====================
+let attackCooldown = 0;
+const attackRange = 1.8;
+const attackDelay = 0.4;
+let slashTimer = 0;
+
+// Sword slash effect
+const slash = new THREE.Mesh(
+    new THREE.RingGeometry(
+        0.5, attackRange, 32, 1,
+        Math.PI / 6, Math.PI * 2 / 3
+    ),
+    new THREE.MeshBasicMaterial({
+        color: 0xffdd88,
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.DoubleSide
+    })
+);
+
+slash.position.z = 0.05;
+slash.visible = false;
+player.add(slash);
+
+// Handle player attacks
+function updateCombat(delta) {
+    attackCooldown = Math.max(0, attackCooldown - delta);
+    slashTimer = Math.max(0, slashTimer - delta);
+
+    slash.visible = slashTimer > 0;
+    slash.material.opacity = 0.65 * slashTimer / 0.15;
+
+    if (playerStats.health <= 0) return;
+
+    if (keys["Space"] && attackCooldown === 0) {
+        attackCooldown = attackDelay;
+        slashTimer = 0.15;
+        slash.visible = true;
+        slash.material.opacity = 0.65;
+
+        const facing = player.rotation.z + Math.PI / 2;
+
+        for (const enemy of enemyManager.enemies) {
+            if (!enemy.alive) continue;
+
+            const dx = enemy.position.x - player.position.x;
+            const dy = enemy.position.y - player.position.y;
+            const distance = Math.hypot(dx, dy);
+
+            if (distance > attackRange) continue;
+
+            const angle = Math.atan2(dy, dx);
+
+            const difference = Math.atan2(
+                Math.sin(angle - facing),
+                Math.cos(angle - facing)
+            );
+
+            // Damage enemies within the attack arc
+            if (Math.abs(difference) <= Math.PI / 3) {
+                enemy.takeDamage(playerStats.attack);
+            }
+        }
+    }
+}
+
+// ==================== PLAYER PROGRESSION ====================
+function updateProgression() {
+    while (playerStats.xp >= playerStats.xpRequired) {
+        playerStats.xp -= playerStats.xpRequired;
+        playerStats.level++;
+
+        // Increase experience requirement
+        playerStats.xpRequired = Math.floor(
+            playerStats.xpRequired * 1.5
+        );
+
+        // Increase player attributes
+        playerStats.maxHealth += 20;
+        playerStats.attack += 5;
+        playerStats.defense += 2;
+
+        // Restore health upon leveling up
+        playerStats.health = playerStats.maxHealth;
+    }
+}
+
+// ==================== HUD UPDATE ====================
+function updateHUD() {
+    document.getElementById("level").textContent =
+        playerStats.level;
+
+    document.getElementById("health").textContent =
+        Math.ceil(playerStats.health);
+
+    document.getElementById("maxHealth").textContent =
+        playerStats.maxHealth;
+
+    document.getElementById("xp").textContent =
+        playerStats.xp;
+
+    document.getElementById("xpRequired").textContent =
+        playerStats.xpRequired;
+
+    document.getElementById("gold").textContent =
+        playerStats.gold;
+}
+
+// ==================== PLAYER RESPAWN ====================
+let respawnTimer = 0;
+
+function updateRespawn(delta) {
+    if (playerStats.health > 0) return;
+
+    // Hide defeated player
+    player.visible = false;
+    respawnTimer += delta;
+
+    // Respawn after 3 seconds
+    if (respawnTimer >= 3) {
+        player.position.set(0, 0, 0.1);
+        player.rotation.z = 0;
+
+        playerStats.health = playerStats.maxHealth;
+
+        player.visible = true;
+        respawnTimer = 0;
+        attackCooldown = 0;
+        slashTimer = 0;
+        slash.visible = false;
+    }
+}
+
 // ==================== GAME LOOP ====================
 function animate() {
     requestAnimationFrame(animate);
 
-    // Calculate elapsed time between frames
     const delta = Math.min(clock.getDelta(), 0.05);
 
-    // Update gameplay
     updatePlayer(delta);
     updateCamera(delta);
+    updateCombat(delta);
+    enemyManager.update(delta);
+    updateProgression();
+    updateRespawn(delta);
+    updateHUD();
 
-    // Render the scene
     renderer.render(scene, camera);
 }
 
 animate();
-
- 

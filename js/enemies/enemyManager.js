@@ -9,6 +9,8 @@ export class EnemyManager {
         this.playerStats = playerStats;
         this.checkCollision = checkCollision;
         this.enemies = [];
+        this.respawnQueue = [];
+        this.respawnDelay = 10;
     }
 
     // Spawn a slime
@@ -90,6 +92,7 @@ export class EnemyManager {
         }
 
         this.removeDefeatedEnemies();
+        this.updateRespawns(delta);
     }
 
     // Remove defeated enemies and distribute rewards
@@ -99,7 +102,14 @@ export class EnemyManager {
 
             this.playerStats.xp += enemy.xpReward;
             this.playerStats.gold += enemy.goldReward;
-
+            
+            // Schedule enemy respawn
+            this.respawnQueue.push({
+                x: enemy.position.x,
+                y: enemy.position.y,
+                timer: this.respawnDelay
+            });
+            
             this.world.remove(enemy);
 
             enemy.traverse(object => {
@@ -112,5 +122,27 @@ export class EnemyManager {
             return false;
         });
     }
+
+    // Respawn defeated enemies
+    updateRespawns(delta) {
+        this.respawnQueue = this.respawnQueue.filter(entry => {
+            entry.timer -= delta;
+
+            if (entry.timer > 0) return true;
+
+            // Avoid spawning directly beside the player
+            const distance = Math.hypot(
+                entry.x - this.player.position.x,
+                entry.y - this.player.position.y
+            );
+
+            if (distance < 3) return true;
+
+            this.spawnSlime(entry.x, entry.y);
+
+            return false;
+        });
+    }
+
 }
  
