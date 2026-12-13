@@ -1,6 +1,10 @@
+
 import * as THREE from 'three';
 import { WorldManager } from './worlds/worldManager.js';
 import { EnemyManager } from './enemies/enemyManager.js';
+import { PlayerManager } from './player/playerManager.js';
+import { SpawnManager } from './spawn/spawnManager.js';
+import { RespawnManager } from './spawn/respawnManager.js';
 
 // ==================== SCENE ====================
 const scene = new THREE.Scene();
@@ -15,8 +19,7 @@ const camera = new THREE.OrthographicCamera(
      viewSize * aspect / 2,
      viewSize / 2,
     -viewSize / 2,
-     0.1,
-     100
+     0.1, 100
 );
 
 camera.position.set(0, 0, 20);
@@ -35,112 +38,32 @@ document.getElementById("game-container")
 const worldManager = new WorldManager(scene);
 const world = worldManager.loadWorld("starting_region");
 
-// ==================== PLAYER ====================
-const player = new THREE.Group();
+// ==================== SPAWN MANAGEMENT ====================
+const spawnManager = new SpawnManager(worldManager);
+const respawnManager = new RespawnManager(spawnManager);
 
-// Character body
-const playerBody = new THREE.Mesh(
-    new THREE.CircleGeometry(0.4, 32),
-    new THREE.MeshBasicMaterial({ color: 0x4682b4 })
+// ==================== PLAYER MANAGEMENT ====================
+const playerManager = new PlayerManager(
+    worldManager,
+    spawnManager,
+    respawnManager
 );
 
-player.add(playerBody);
-
-// Direction indicator
-const playerDirection = new THREE.Mesh(
-    new THREE.CircleGeometry(0.13, 16),
-    new THREE.MeshBasicMaterial({ color: 0xffd700 })
+const player = playerManager.createLocalPlayer(
+    "local_player", "Player"
 );
 
-playerDirection.position.set(0, 0.28, 0.01);
-player.add(playerDirection);
+const playerStats = player.stats;
 
-// Starting position
-player.position.set(0, 0, 0.1);
-world.add(player);
+// ==================== ENEMY MANAGEMENT ====================
+const enemyManager = new EnemyManager(
+    world,
+    player,
+    playerStats,
+    (x, y) => worldManager.checkCollision(x, y)
+);
 
-// Player attributes
-const playerStats = {
-    level: 1,
-    health: 100,
-    maxHealth: 100,
-    xp: 0,
-    xpRequired: 100,
-    gold: 0,
-    speed: 5,
-    attack: 10,
-    defense: 5
-};
-
-// ==================== KEYBOARD INPUT ====================
-const keys = {};
-
-window.addEventListener("keydown", (event) => {
-    keys[event.code] = true;
-
-    if (["ArrowUp", "ArrowDown", "ArrowLeft",
-         "ArrowRight", "Space"].includes(event.code)) {
-        event.preventDefault();
-    }
-});
-
-window.addEventListener("keyup", (event) => {
-    keys[event.code] = false;
-});
-
-// Prevent movement from getting stuck
-window.addEventListener("blur", () => {
-    Object.keys(keys).forEach(key => keys[key] = false);
-});
-
-// ==================== PLAYER MOVEMENT ====================
-const movement = new THREE.Vector2();
-const clock = new THREE.Clock();
-
-function updatePlayer(delta) {
-    if (playerStats.health <= 0) return;
-    movement.set(0, 0);
-
-    if (keys["KeyW"] || keys["ArrowUp"])
-        movement.y += 1;
-
-    if (keys["KeyS"] || keys["ArrowDown"])
-        movement.y -= 1;
-
-    if (keys["KeyA"] || keys["ArrowLeft"])
-        movement.x -= 1;
-
-    if (keys["KeyD"] || keys["ArrowRight"])
-        movement.x += 1;
-
-    if (movement.lengthSq() > 0) {
-        movement.normalize();
-        
-        // Calculate proposed position
-        const nextX = player.position.x +
-            movement.x * playerStats.speed * delta;
-
-        const nextY = player.position.y +
-            movement.y * playerStats.speed * delta;
-
-        // Horizontal collision detection
-        if (!checkCollision(nextX, player.position.y)) {
-            player.position.x = nextX;
-        }
-
-        // Vertical collision detection
-        if (!checkCollision(player.position.x, nextY)) {
-            player.position.y = nextY;
-        }
-
-        // Rotate toward movement direction
-        player.rotation.z =
-            Math.atan2(movement.y, movement.x) - Math.PI / 2;
-    }
-
-    // Keep player within world boundaries
-    worldManager.constrainPosition(player.position);
-}
+enemyManager.spawnEnemies();
 
 // ==================== CAMERA TRACKING ====================
 const cameraSmoothness = 8;
@@ -149,15 +72,11 @@ function updateCamera(delta) {
     const smooth = 1 - Math.exp(-cameraSmoothness * delta);
 
     camera.position.x = THREE.MathUtils.lerp(
-        camera.position.x,
-        player.position.x,
-        smooth
+        camera.position.x, player.position.x, smooth
     );
 
     camera.position.y = THREE.MathUtils.lerp(
-        camera.position.y,
-        player.position.y,
-        smooth
+        camera.position.y, player.position.y, smooth
     );
 }
 
@@ -173,108 +92,6 @@ window.addEventListener("resize", () => {
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
-
-// ==================== COLLISION DETECTION ====================
-function checkCollision(x, y) {
-    return worldManager.checkCollision(x, y);
-}
-
-// ==================== ENEMY MANAGEMENT ====================
-const enemyManager = new EnemyManager(
-    world,
-    player,
-    playerStats,
-    checkCollision
-);
-
-enemyManager.spawnEnemies();
-
-// ==================== PLAYER COMBAT ====================
-let attackCooldown = 0;
-const attackRange = 1.8;
-const attackDelay = 0.4;
-let slashTimer = 0;
-
-// Sword slash effect
-const slash = new THREE.Mesh(
-    new THREE.RingGeometry(
-        0.5, attackRange, 32, 1,
-        Math.PI / 6, Math.PI * 2 / 3
-    ),
-    new THREE.MeshBasicMaterial({
-        color: 0xffdd88,
-        transparent: true,
-        opacity: 0.65,
-        side: THREE.DoubleSide
-    })
-);
-
-slash.position.z = 0.05;
-slash.visible = false;
-player.add(slash);
-
-// Handle player attacks
-function updateCombat(delta) {
-    attackCooldown = Math.max(0, attackCooldown - delta);
-    slashTimer = Math.max(0, slashTimer - delta);
-
-    slash.visible = slashTimer > 0;
-    slash.material.opacity = 0.65 * slashTimer / 0.15;
-
-    if (playerStats.health <= 0) return;
-
-    if (keys["Space"] && attackCooldown === 0) {
-        attackCooldown = attackDelay;
-        slashTimer = 0.15;
-        slash.visible = true;
-        slash.material.opacity = 0.65;
-
-        const facing = player.rotation.z + Math.PI / 2;
-
-        for (const enemy of enemyManager.enemies) {
-            if (!enemy.alive) continue;
-
-            const dx = enemy.position.x - player.position.x;
-            const dy = enemy.position.y - player.position.y;
-            const distance = Math.hypot(dx, dy);
-
-            if (distance > attackRange) continue;
-
-            const angle = Math.atan2(dy, dx);
-
-            const difference = Math.atan2(
-                Math.sin(angle - facing),
-                Math.cos(angle - facing)
-            );
-
-            // Damage enemies within the attack arc
-            if (Math.abs(difference) <= Math.PI / 3) {
-                enemy.takeDamage(playerStats.attack);
-            }
-        }
-    }
-}
-
-// ==================== PLAYER PROGRESSION ====================
-function updateProgression() {
-    while (playerStats.xp >= playerStats.xpRequired) {
-        playerStats.xp -= playerStats.xpRequired;
-        playerStats.level++;
-
-        // Increase experience requirement
-        playerStats.xpRequired = Math.floor(
-            playerStats.xpRequired * 1.5
-        );
-
-        // Increase player attributes
-        playerStats.maxHealth += 20;
-        playerStats.attack += 5;
-        playerStats.defense += 2;
-
-        // Restore health upon leveling up
-        playerStats.health = playerStats.maxHealth;
-    }
-}
 
 // ==================== HUD UPDATE ====================
 function updateHUD() {
@@ -297,44 +114,23 @@ function updateHUD() {
         playerStats.gold;
 }
 
-// ==================== PLAYER RESPAWN ====================
-let respawnTimer = 0;
-
-function updateRespawn(delta) {
-    if (playerStats.health > 0) return;
-
-    // Hide defeated player
-    player.visible = false;
-    respawnTimer += delta;
-
-    // Respawn after 3 seconds
-    if (respawnTimer >= 3) {
-        player.position.set(0, 0, 0.1);
-        player.rotation.z = 0;
-
-        playerStats.health = playerStats.maxHealth;
-
-        player.visible = true;
-        respawnTimer = 0;
-        attackCooldown = 0;
-        slashTimer = 0;
-        slash.visible = false;
-    }
-}
-
 // ==================== GAME LOOP ====================
+const clock = new THREE.Clock();
+
 function animate() {
     requestAnimationFrame(animate);
 
     const delta = Math.min(clock.getDelta(), 0.05);
+
     worldManager.update(delta);
 
-    updatePlayer(delta);
+    playerManager.update(delta, enemyManager.enemies);
+
     updateCamera(delta);
-    updateCombat(delta);
+
     enemyManager.update(delta);
-    updateProgression();
-    updateRespawn(delta);
+    playerManager.updateProgression(delta);
+
     updateHUD();
 
     renderer.render(scene, camera);

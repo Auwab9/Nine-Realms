@@ -5,6 +5,17 @@ export class Enemy extends THREE.Group {
     constructor(x, y, stats) {
         super();
 
+        // ==================== PHYSICAL PROPERTIES ====================
+        this.collisionType = "soft";
+        this.collisionRadius = 0.4;
+        this.mass = 1;
+        this.pushResistance = 0.5;
+        this.canBePushed = true;
+
+        // ==================== ENVIRONMENTAL PROPERTIES ====================
+        this.canPhaseThroughObstacles = false;
+        this.canPhaseThroughBoundaries = false;
+
         this.position.set(x, y, 0.1);
 
         // Enemy attributes

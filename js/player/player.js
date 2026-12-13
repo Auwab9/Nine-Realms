@@ -28,6 +28,8 @@ export class Player extends THREE.Group {
         this.lastCheckpointId = null;
         this.instanceId = null;
 
+        this.autoRespawn = true;
+
         // Death penalty settings
         this.deathPenaltiesEnabled = false;
 

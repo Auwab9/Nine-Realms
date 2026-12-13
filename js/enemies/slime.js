@@ -16,6 +16,12 @@ export class Slime extends Enemy {
             xpReward: 25,
             goldReward: 5
         });
+        
+        // Slime physical properties
+        this.collisionType = "soft";
+        this.collisionRadius = 0.4;
+        this.mass = 0.5;
+        this.pushResistance = 0.2;
 
         this.createAppearance();
     }

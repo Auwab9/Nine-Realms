@@ -73,6 +73,17 @@ export class RespawnManager {
         return true;
     }
 
+    // ==================== MANUAL RESPAWN ====================
+    requestRespawn(player) {
+        if (player.stats.isAlive()) return false;
+
+        if (player.respawnTimer < this.respawnDelay) {
+            return false;
+        }
+
+        return this.respawnPlayer(player);
+    }
+
     // ==================== RESPAWN UPDATE ====================
     update(player, delta) {
         if (player.stats.isAlive()) return;
@@ -84,8 +95,10 @@ export class RespawnManager {
             player.respawnTimer + delta
         );
 
-        if (player.respawnTimer >= this.respawnDelay) {
-            this.respawnPlayer(player);
+        // Automatic respawn
+        if (player.autoRespawn &&
+            player.respawnTimer >= this.respawnDelay) {
+            this.requestRespawn(player);
         }
     }
 }

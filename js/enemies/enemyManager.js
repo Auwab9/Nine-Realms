@@ -11,14 +11,32 @@ export class EnemyManager {
         this.enemies = [];
         this.respawnQueue = [];
         this.respawnDelay = 10;
+
+        this.respawnRadius = 4;
+        this.minimumPlayerDistance = 3;
+        this.minimumEnemyDistance = 1;
+        this.safeZoneRadius = 6;
+
+        this.respawnRetryDelay = 0.5;
     }
 
-    // Spawn a slime
-    spawnSlime(x, y) {
+    // ==================== SPAWN SLIME ====================
+    spawnSlime(x, y, homeX = x, homeY = y,
+            respawnType = "zone") {
         const enemy = new Slime(x, y);
+
+        // Preserve original spawn location
+        enemy.spawnPoint = {
+            x: homeX,
+            y: homeY
+        };
+
+        enemy.respawnType = respawnType;
 
         this.world.add(enemy);
         this.enemies.push(enemy);
+
+        return enemy;
     }
 
     // Populate the world
@@ -31,9 +49,9 @@ export class EnemyManager {
         for (let i = 0; i < 30; i++) {
             const x = THREE.MathUtils.randFloat(-45, 45);
             const y = THREE.MathUtils.randFloat(-45, 45);
-
+            
             if (Math.hypot(x, y) < 8) continue;
-            if (this.checkCollision(x, y)) continue;
+            if (!this.isValidSpawn(x, y)) continue;
 
             this.spawnSlime(x, y);
         }
@@ -102,13 +120,16 @@ export class EnemyManager {
 
             this.playerStats.xp += enemy.xpReward;
             this.playerStats.gold += enemy.goldReward;
-            
+                        
             // Schedule enemy respawn
-            this.respawnQueue.push({
-                x: enemy.position.x,
-                y: enemy.position.y,
-                timer: this.respawnDelay
-            });
+            if (enemy.respawnType !== "none") {
+                this.respawnQueue.push({
+                    x: enemy.spawnPoint.x,
+                    y: enemy.spawnPoint.y,
+                    type: enemy.respawnType,
+                    timer: this.respawnDelay
+                });
+            }
             
             this.world.remove(enemy);
 
@@ -123,6 +144,80 @@ export class EnemyManager {
         });
     }
 
+    // Validate enemy spawn location
+    isValidSpawn(x, y) {
+        // Reject invalid coordinates
+        if (!Number.isFinite(x) ||
+            !Number.isFinite(y)) return false;
+
+        const limit = this.world.halfSize - 0.5;
+
+        // World boundaries
+        if (Math.abs(x) > limit ||
+            Math.abs(y) > limit) return false;
+
+        // Starting area spawn protection
+        if (Math.hypot(x, y) < this.safeZoneRadius)
+            return false;
+
+        // Environmental obstacles
+        if (this.checkCollision(x, y)) return false;
+
+        // Player proximity
+        if (Math.hypot(
+            x - this.player.position.x,
+            y - this.player.position.y
+        ) < this.minimumPlayerDistance) return false;
+
+        // Other enemies
+        for (const enemy of this.enemies) {
+            if (!enemy.alive) continue;
+
+            if (Math.hypot(
+                x - enemy.position.x,
+                y - enemy.position.y
+            ) < this.minimumEnemyDistance) return false;
+        }
+
+        return true;
+    }
+
+    // Determine enemy respawn location
+    findRespawnPosition(data) {
+        if (data.type === "none") return null;
+
+        if (data.type === "fixed") {
+            return this.isValidSpawn(data.x, data.y)
+                ? { x: data.x, y: data.y }
+                : null;
+        }
+
+        for (let i = 0; i < 20; i++) {
+            let x, y;
+
+            if (data.type === "random") {
+                const limit = this.world.halfSize - 0.5;
+
+                x = THREE.MathUtils.randFloat(-limit, limit);
+                y = THREE.MathUtils.randFloat(-limit, limit);
+            } else {
+                // Random position within original spawn zone
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.sqrt(Math.random())
+                    * this.respawnRadius;
+
+                x = data.x + Math.cos(angle) * radius;
+                y = data.y + Math.sin(angle) * radius;
+            }
+
+            if (this.isValidSpawn(x, y)) {
+                return { x, y };
+            }
+        }
+
+        return null;
+    }
+
     // Respawn defeated enemies
     updateRespawns(delta) {
         this.respawnQueue = this.respawnQueue.filter(entry => {
@@ -130,15 +225,21 @@ export class EnemyManager {
 
             if (entry.timer > 0) return true;
 
-            // Avoid spawning directly beside the player
-            const distance = Math.hypot(
-                entry.x - this.player.position.x,
-                entry.y - this.player.position.y
+            const position = this.findRespawnPosition(entry);
+
+            // Retry later if no safe location is available
+            if (!position) {
+                entry.timer = this.respawnRetryDelay;
+                return true;
+            }
+
+            this.spawnSlime(
+                position.x,
+                position.y,
+                entry.x,
+                entry.y,
+                entry.type
             );
-
-            if (distance < 3) return true;
-
-            this.spawnSlime(entry.x, entry.y);
 
             return false;
         });
