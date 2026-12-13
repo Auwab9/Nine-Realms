@@ -4,13 +4,16 @@ import { PlayerController } from './playerController.js';
 
 // ==================== PLAYER MANAGER ====================
 export class PlayerManager {
-    constructor(worldManager) {
-        this.worldManager = worldManager;
-        this.players = new Map();
+    constructor(worldManager, spawnManager, respawnManager) {
+    this.worldManager = worldManager;
+    this.spawnManager = spawnManager;
+    this.respawnManager = respawnManager;
 
-        this.localPlayer = null;
-        this.localController = null;
-    }
+    this.players = new Map();
+
+    this.localPlayer = null;
+    this.localController = null;
+}
 
     // ==================== PLAYER CREATION ====================
     createPlayer(id, name, x = 0, y = 0) {
@@ -39,13 +42,21 @@ export class PlayerManager {
         if (this.localPlayer) return this.localPlayer;
 
         const world = this.worldManager.getActiveWorld();
+        const player = this.createPlayer(id, name);
 
-        const player = this.createPlayer(
-            id,
-            name,
-            world.spawnPoint.x,
-            world.spawnPoint.y
-        );
+        // Resolve initial spawn location
+        const spawn = this.spawnManager.getInitialSpawn(player);
+
+        if (!spawn || spawn.worldId !== world.worldId) {
+            this.removePlayer(id);
+            throw new Error("No valid initial spawn available");
+        }
+
+        const { x, y, z } = spawn.getPosition();
+
+        player.position.set(x, y, z);
+        player.worldId = spawn.worldId;
+        player.instanceId = spawn.instanceId;
 
         player.isLocalPlayer = true;
 
@@ -90,24 +101,6 @@ export class PlayerManager {
         this.players.delete(id);
     }
 
-    // ==================== PLAYER RESPAWNING ====================
-    updateRespawn(player, delta) {
-        if (player.stats.isAlive()) return;
-
-        player.visible = false;
-        player.respawnTimer += delta;
-
-        if (player.respawnTimer >= 3) {
-            const world =
-                this.worldManager.getActiveWorld();
-
-            player.respawn(
-                world.spawnPoint.x,
-                world.spawnPoint.y
-            );
-        }
-    }
-
     // ==================== PLAYER UPDATE ====================
     update(delta, enemies) {
         if (!this.localPlayer) return;
@@ -120,6 +113,8 @@ export class PlayerManager {
 
         this.localPlayer.stats.updateProgression();
 
-        this.updateRespawn(this.localPlayer, delta);
+        this.respawnManager.update(
+            this.localPlayer, delta
+        );
     }
 }

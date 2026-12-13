@@ -20,6 +20,17 @@ export class Player extends THREE.Group {
         this.isLocalPlayer = false;
         this.pvpEnabled = false;
 
+        // Account permissions
+        this.isPremium = false;
+
+        // Spawn preferences
+        this.preferredSpawnId = null;
+        this.lastCheckpointId = null;
+        this.instanceId = null;
+
+        // Death penalty settings
+        this.deathPenaltiesEnabled = false;
+
         // Combat state
         this.attackCooldown = 0;
         this.attackRange = 1.8;
