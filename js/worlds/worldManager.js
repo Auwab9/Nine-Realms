@@ -61,6 +61,15 @@ export class WorldManager {
             : false;
     }
 
+    // ==================== SURFACE SLIDING ====================
+    moveWithSliding(position, dx, dy, radius = 0.4) {
+        const world = this.getActiveWorld();
+
+        if (!world) return;
+
+        world.moveWithSliding(position, dx, dy, radius);
+    }
+
     // Apply active world boundaries
     constrainPosition(position, radius = 0.5) {
         if (this.activeWorld) {

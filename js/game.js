@@ -114,6 +114,69 @@ function updateHUD() {
         playerStats.gold;
 }
 
+// ==================== DEATH SCREEN ====================
+const deathScreen = document.getElementById("death-screen");
+const respawnStatus = document.getElementById("respawn-status");
+const respawnLocation = document.getElementById("respawn-location");
+const autoRespawnToggle = document.getElementById("auto-respawn");
+const respawnButton = document.getElementById("respawn-button");
+
+// Synchronize automatic respawn preference
+autoRespawnToggle.checked = player.autoRespawn;
+
+autoRespawnToggle.addEventListener("change", () => {
+    player.autoRespawn = autoRespawnToggle.checked;
+});
+
+// Manual respawn request
+respawnButton.addEventListener("click", () => {
+    respawnManager.requestRespawn(player);
+    updateDeathScreen();
+});
+
+// Update death screen
+function updateDeathScreen() {
+    const isDead = !playerStats.isAlive();
+
+    deathScreen.hidden = !isDead;
+
+    if (!isDead) return;
+
+    const remaining = Math.max(
+        0,
+        respawnManager.respawnDelay -
+        player.respawnTimer
+    );
+
+    let spawn = respawnManager.resolveSpawn(player);
+
+    // Cross-world respawning is not supported yet
+    if (spawn && spawn.worldId !== player.worldId) {
+        spawn = spawnManager.getRegionalSpawn(
+            player.worldId, player
+        );
+    }
+
+    respawnLocation.textContent =
+        spawn ? spawn.name : "Unavailable";
+
+    if (remaining > 0) {
+        respawnStatus.textContent =
+            `Respawn available in ${Math.ceil(remaining)} seconds`;
+    } else if (!spawn) {
+        respawnStatus.textContent =
+            "Waiting for a valid respawn location";
+    } else {
+        respawnStatus.textContent =
+            player.autoRespawn
+                ? "Respawning..."
+                : "Respawn available";
+    }
+
+    respawnButton.disabled =
+        remaining > 0 || !spawn;
+}
+
 // ==================== GAME LOOP ====================
 const clock = new THREE.Clock();
 
@@ -132,6 +195,8 @@ function animate() {
     playerManager.updateProgression(delta);
 
     updateHUD();
+    
+    updateDeathScreen();
 
     renderer.render(scene, camera);
 }

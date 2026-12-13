@@ -34,6 +34,28 @@
 
     <!-- Game logic -->
     <script type="module" src="js/game.js"></script>
+
+    <!-- ==================== DEATH SCREEN ==================== -->
+    <div id="death-screen" hidden>
+        <div id="death-panel">
+            <h1>Your player has died</h1>
+            <p id="respawn-status">
+                Respawn available in 3 seconds
+            </p>
+            <div id="respawn-destination">
+                <span>Respawn destination</span>
+                <h3 id="respawn-location">Central Crossroads</h3>
+            </div>
+            <label id="auto-respawn-setting">
+                <input type="checkbox"
+                    id="auto-respawn" checked>
+                Automatic respawn
+            </label>
+            <button id="respawn-button" disabled>
+                Respawn
+            </button>
+        </div>
+    </div>
 </body>
 </html>
  

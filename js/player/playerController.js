@@ -10,6 +10,8 @@ export class PlayerController {
         this.keys = {};
         this.movement = new THREE.Vector2();
 
+        this.player.moveIntent = this.movement;
+
         this.initializeInput();
     }
 
@@ -33,8 +35,50 @@ export class PlayerController {
         });
     }
 
+    // ==================== ENEMY COLLISION ====================
+    getMovementMultiplier(nextX, nextY, enemies) {
+        const player = this.player;
+        let multiplier = 1;
+
+        for (const enemy of enemies) {
+            if (!enemy.alive ||
+                enemy.collisionType === "spectral") continue;
+
+            const minimumDistance =
+                player.radius +
+                (enemy.collisionRadius ?? 0.4) + 0.05;
+
+            const currentDistance = Math.hypot(
+                player.position.x - enemy.position.x,
+                player.position.y - enemy.position.y
+            );
+
+            const nextDistance = Math.hypot(
+                nextX - enemy.position.x,
+                nextY - enemy.position.y
+            );
+
+            // Resist movement into an enemy
+            if (nextDistance < minimumDistance &&
+                nextDistance < currentDistance) {
+
+                const resistance = THREE.MathUtils.clamp(
+                    enemy.pushResistance ?? 0.5, 0, 1
+                );
+
+                multiplier = Math.min(
+                    multiplier,
+                    0.6 - resistance * 0.35
+                );
+            }
+        }
+
+        // Prevent complete immobilization
+        return Math.max(0.25, multiplier);
+    }
+
     // ==================== MOVEMENT ====================
-    updateMovement(delta) {
+    updateMovement(delta, enemies) {
         const player = this.player;
 
         if (!player.stats.isAlive()) return;
@@ -56,25 +100,33 @@ export class PlayerController {
         if (this.movement.lengthSq() > 0) {
             this.movement.normalize();
 
-            const nextX = player.position.x +
+            
+            let nextX = player.position.x +
                 this.movement.x * player.stats.speed * delta;
 
-            const nextY = player.position.y +
+            let nextY = player.position.y +
                 this.movement.y * player.stats.speed * delta;
 
-            // Horizontal collision
-            if (!this.worldManager.checkCollision(
-                nextX, player.position.y, player.radius
-            )) {
-                player.position.x = nextX;
-            }
+            // Apply enemy movement resistance
+            const multiplier = this.getMovementMultiplier(
+                nextX, nextY, enemies
+            );
 
-            // Vertical collision
-            if (!this.worldManager.checkCollision(
-                player.position.x, nextY, player.radius
-            )) {
-                player.position.y = nextY;
-            }
+            nextX = player.position.x +
+                this.movement.x * player.stats.speed *
+                delta * multiplier;
+
+            nextY = player.position.y +
+                this.movement.y * player.stats.speed *
+                delta * multiplier;
+            
+            // Environmental collision and surface sliding
+            this.worldManager.moveWithSliding(
+                player.position,
+                nextX - player.position.x,
+                nextY - player.position.y,
+                player.radius
+            );
 
             player.faceDirection(
                 this.movement.x,
@@ -145,7 +197,7 @@ export class PlayerController {
 
     // ==================== CONTROLLER UPDATE ====================
     update(delta, enemies) {
-        this.updateMovement(delta);
+        this.updateMovement(delta, enemies);
         this.updateCombat(delta, enemies);
     }
 }

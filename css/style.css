@@ -54,3 +54,108 @@ canvas {
 #health { color: #ff5555; }
 #xp     { color: #55bbff; }
 #gold   { color: #ffd700; }
+
+/* ==================== DEATH SCREEN ==================== */
+
+#death-screen[hidden] {
+    display: none;
+}
+
+#death-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: rgba(0, 0, 0, 0.65);
+}
+
+#death-panel {
+    box-sizing: border-box;
+    width: 380px;
+    max-width: 90vw;
+    padding: 30px;
+
+    background: #18231d;
+    color: #e5e0d5;
+
+    border: 1px solid #8c7953;
+    border-radius: 12px;
+
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+
+    text-align: center;
+    font-family: Arial, sans-serif;
+}
+
+#death-panel h1 {
+    margin: 0 0 15px;
+    font-size: 25px;
+    font-weight: 500;
+}
+
+#respawn-status {
+    color: #b8bfb9;
+    margin-bottom: 20px;
+}
+
+#respawn-destination {
+    padding: 15px 0;
+    margin-bottom: 20px;
+
+    border-top: 1px solid #465047;
+    border-bottom: 1px solid #465047;
+}
+
+#respawn-destination span {
+    font-size: 13px;
+    color: #aeb6af;
+}
+
+#respawn-location {
+    margin: 8px 0 0;
+    color: #d6bd85;
+}
+
+#auto-respawn-setting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    margin-bottom: 20px;
+    cursor: pointer;
+}
+
+#auto-respawn {
+    width: 17px;
+    height: 17px;
+    accent-color: #729b78;
+    cursor: pointer;
+}
+
+#respawn-button {
+    width: 100%;
+    padding: 12px;
+
+    background: #51472f;
+    color: #ead7aa;
+
+    border: 1px solid #a28b5d;
+    border-radius: 6px;
+
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#respawn-button:hover:not(:disabled) {
+    background: #695c3c;
+}
+
+#respawn-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
