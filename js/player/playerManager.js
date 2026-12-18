@@ -4,10 +4,11 @@ import { PlayerController } from './playerController.js';
 
 // ==================== PLAYER MANAGER ====================
 export class PlayerManager {
-    constructor(worldManager, spawnManager, respawnManager) {
+    constructor(worldManager, spawnManager, respawnManager, itemDatabase) {
     this.worldManager = worldManager;
     this.spawnManager = spawnManager;
     this.respawnManager = respawnManager;
+    this.itemDatabase = itemDatabase;
 
     this.players = new Map();
 
@@ -27,7 +28,7 @@ export class PlayerManager {
             throw new Error("No active world");
         }
 
-        const player = new Player(id, name, x, y);
+        const player = new Player(id, name, this.itemDatabase, x, y);
 
         player.worldId = world.worldId;
 

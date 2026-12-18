@@ -5,6 +5,7 @@ import { EnemyManager } from './enemies/enemyManager.js';
 import { PlayerManager } from './player/playerManager.js';
 import { SpawnManager } from './spawn/spawnManager.js';
 import { RespawnManager } from './spawn/respawnManager.js';
+import { ItemDatabase } from './items/itemDatabase.js';
 
 // ==================== SCENE ====================
 const scene = new THREE.Scene();
@@ -42,12 +43,18 @@ const world = worldManager.loadWorld("starting_region");
 const spawnManager = new SpawnManager(worldManager);
 const respawnManager = new RespawnManager(spawnManager);
 
+// ==================== ITEM MANAGEMENT ====================
+const itemDatabase = new ItemDatabase();
+
+
 // ==================== PLAYER MANAGEMENT ====================
 const playerManager = new PlayerManager(
     worldManager,
     spawnManager,
-    respawnManager
+    respawnManager,
+    itemDatabase
 );
+
 
 const player = playerManager.createLocalPlayer(
     "local_player", "Player"

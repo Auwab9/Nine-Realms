@@ -94,7 +94,10 @@ export class Equipment {
         }
 
         this.slots[targetSlot] = itemId;
-
+        
+        // Validate health after equipment changes
+        this.player.stats.clampHealth();
+        
         return true;
     }
 
@@ -112,6 +115,9 @@ export class Equipment {
             return false;
 
         this.slots[slot] = null;
+
+        // Validate health after equipment removal
+        this.player.stats.clampHealth();
 
         return true;
     }

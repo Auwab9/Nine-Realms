@@ -1,10 +1,12 @@
 
 import * as THREE from 'three';
 import { PlayerStats } from './playerStats.js';
+import { Inventory } from '../inventory/inventory.js';
+import { Equipment } from '../inventory/equipment.js';
 
 // ==================== PLAYER ENTITY ====================
 export class Player extends THREE.Group {
-    constructor(id, name, x = 0, y = 0) {
+    constructor(id, name, itemDatabase, x = 0, y = 0) {
         super();
 
         // Player identity
@@ -15,6 +17,13 @@ export class Player extends THREE.Group {
 
         // Independent player statistics
         this.stats = new PlayerStats();
+
+        // Independent inventory and equipment
+        this.inventory = new Inventory(itemDatabase);
+        this.equipment = new Equipment(this, this.inventory);
+
+        // Connect equipment to character statistics
+        this.stats.setEquipment(this.equipment);
 
         // Multiplayer properties
         this.isLocalPlayer = false;
