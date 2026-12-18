@@ -10,16 +10,52 @@ export class PlayerStats {
 
         // Health
         this.health = 100;
-        this.maxHealth = 100;
+        this.baseMaxHealth = 100;
 
-        // Combat attributes
-        this.speed = 5;
-        this.attack = 10;
-        this.defense = 5;
+        // Base combat attributes
+        this.baseSpeed = 5;
+        this.baseAttack = 10;
+        this.baseDefense = 5;
 
         // Character development
         this.skillPoints = 0;
         this.attributePoints = 0;
+
+        // Equipment reference
+        this.equipment = null;
+    }
+
+    // ==================== EQUIPMENT BONUSES ====================
+    setEquipment(equipment) {
+        this.equipment = equipment;
+        this.clampHealth();
+    }
+
+    getEquipmentBonus(stat) {
+        if (!this.equipment) return 0;
+
+        return this.equipment.getStatBonuses()[stat] ?? 0;
+    }
+
+    // ==================== EFFECTIVE STATISTICS ====================
+    get maxHealth() {
+        return this.baseMaxHealth +
+            this.getEquipmentBonus("maxHealth");
+    }
+
+    get speed() {
+        return this.baseSpeed +
+            this.getEquipmentBonus("speed");
+    }
+
+    get attack() {
+        return this.baseAttack +
+            this.getEquipmentBonus("attack");
+    }
+
+    get defense() {
+        return this.baseDefense +
+            this.getEquipmentBonus("defense");
     }
 
     // ==================== PROGRESSION ====================
@@ -32,16 +68,16 @@ export class PlayerStats {
                 this.xpRequired * 1.5
             );
 
-            // Attribute growth
-            this.maxHealth += 20;
-            this.attack += 5;
-            this.defense += 2;
+            // Permanent base attribute growth
+            this.baseMaxHealth += 20;
+            this.baseAttack += 5;
+            this.baseDefense += 2;
 
             // Award development points
             this.skillPoints += 1;
             this.attributePoints += 3;
 
-            // Restore health
+            // Full health recovery upon leveling up
             this.health = this.maxHealth;
         }
     }
@@ -64,6 +100,12 @@ export class PlayerStats {
 
     restoreHealth() {
         this.health = this.maxHealth;
+    }
+
+    clampHealth() {
+        this.health = Math.max(
+            0, Math.min(this.health, this.maxHealth)
+        );
     }
 
     isAlive() {
