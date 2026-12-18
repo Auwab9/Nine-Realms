@@ -40,7 +40,7 @@ export class Player extends THREE.Group {
         this.lastCheckpointId = null;
         this.instanceId = null;
 
-        this.autoRespawn = true;
+        this.autoRespawn = false;
 
         // ==================== LOOT PREFERENCES ====================
         this.autoLoot = true;
