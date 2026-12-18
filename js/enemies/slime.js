@@ -14,7 +14,8 @@ export class Slime extends Enemy {
             detectionRange: 6,
             attackRange: 0.9,
             xpReward: 25,
-            goldReward: 5
+            goldReward: 5,
+            lootTableId: "slime"
         });
         
         // Slime physical properties

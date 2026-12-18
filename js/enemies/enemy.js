@@ -33,9 +33,15 @@ export class Enemy extends THREE.Group {
         this.attackCooldown = 0;
         this.alive = true;
 
-        // Rewards
+        // ==================== REWARDS ====================
         this.xpReward = stats.xpReward;
         this.goldReward = stats.goldReward;
+
+        // Associated loot table
+        this.lootTableId = stats.lootTableId ?? null;
+
+        // Prevent duplicate reward distribution
+        this.rewardsDistributed = false;
 
         this.createHealthBar();
     }

@@ -42,6 +42,10 @@ export class Player extends THREE.Group {
 
         this.autoRespawn = true;
 
+        // ==================== LOOT PREFERENCES ====================
+        this.autoLoot = true;
+        this.lootPickupRange = 2;
+
         // Death penalty settings
         this.deathPenaltiesEnabled = false;
 
