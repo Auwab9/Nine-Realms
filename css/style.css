@@ -55,6 +55,62 @@ canvas {
 #xp     { color: #55bbff; }
 #gold   { color: #ffd700; }
 
+/* ==================== LOOT CONTROLS ==================== */
+
+#loot-controls {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #465047;
+}
+
+#auto-loot-toggle {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 8px;
+
+    background: #18231d;
+    color: #72c98b;
+
+    border: 1px solid #729b78;
+    border-radius: 5px;
+
+    font-size: 13px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+#auto-loot-toggle[aria-pressed="false"] {
+    color: #e8aa38;
+    border-color: #a28b5d;
+}
+
+#auto-loot-toggle:hover:not(:disabled) {
+    background: #293a30;
+}
+
+#auto-loot-toggle:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.loot-hint {
+    margin: 4px 0;
+    font-size: 11px;
+    color: #aeb6af;
+}
+
+#nearby-loot {
+    margin-top: 8px;
+    color: #e8aa38;
+    font-size: 12px;
+}
+
+#loot-status {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #72c98b;
+}
+
 /* ==================== DEATH SCREEN ==================== */
 
 #death-screen[hidden] {

@@ -6,6 +6,8 @@ import { PlayerManager } from './player/playerManager.js';
 import { SpawnManager } from './spawn/spawnManager.js';
 import { RespawnManager } from './spawn/respawnManager.js';
 import { ItemDatabase } from './items/itemDatabase.js';
+import { LootManager } from './loot/lootManager.js';
+import { GroundLootManager } from './loot/groundLootManager.js';
 
 // ==================== SCENE ====================
 const scene = new THREE.Scene();
@@ -46,6 +48,12 @@ const respawnManager = new RespawnManager(spawnManager);
 // ==================== ITEM MANAGEMENT ====================
 const itemDatabase = new ItemDatabase();
 
+// ==================== LOOT MANAGEMENT ====================
+const lootManager = new LootManager(itemDatabase);
+const groundLootManager = new GroundLootManager(
+    world, itemDatabase
+);
+
 // ==================== PLAYER MANAGEMENT ====================
 const playerManager = new PlayerManager(
     worldManager,
@@ -65,7 +73,9 @@ const enemyManager = new EnemyManager(
     world,
     player,
     playerStats,
-    (x, y) => worldManager.checkCollision(x, y)
+    (x, y) => worldManager.checkCollision(x, y),
+    lootManager,
+    groundLootManager
 );
 
 enemyManager.spawnEnemies();
@@ -98,6 +108,119 @@ window.addEventListener("resize", () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// ==================== LOOT CONTROLS ====================
+const autoLootToggle =
+    document.getElementById("auto-loot-toggle");
+
+const nearbyLootText =
+    document.getElementById("nearby-loot");
+
+const lootStatus =
+    document.getElementById("loot-status");
+
+let lootStatusTimer = 0;
+
+// ==================== LOOT NOTIFICATION ====================
+function showLootStatus(message) {
+    lootStatus.textContent = message;
+    lootStatusTimer = 3;
+}
+
+// ==================== TOGGLE LOOT MODE ====================
+function toggleAutoLoot() {
+    if (!playerStats.isAlive()) return;
+
+    player.autoLoot = !player.autoLoot;
+
+    showLootStatus(
+        player.autoLoot
+            ? "Automatic looting enabled"
+            : "Manual looting enabled"
+    );
+}
+
+autoLootToggle.addEventListener("click", () => {
+    toggleAutoLoot();
+    autoLootToggle.blur();
+});
+
+// ==================== MANUAL COLLECTION ====================
+function collectGroundLoot(collectAll = false) {
+    if (!playerStats.isAlive()) return;
+
+    const nearby = groundLootManager.getNearbyLoot(player);
+
+    if (nearby.length === 0) {
+        showLootStatus("No collectible loot nearby");
+        return;
+    }
+
+    const collected = collectAll
+        ? groundLootManager.collectNearby(player)
+        : groundLootManager.collectNearest(player);
+
+    showLootStatus(
+        collected > 0
+            ? `Collected ${collected} item(s)`
+            : "Not enough inventory space"
+    );
+}
+
+// ==================== LOOT KEYBOARD INPUT ====================
+window.addEventListener("keydown", event => {
+    if (event.repeat ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        !playerStats.isAlive()) return;
+
+    if (event.target instanceof HTMLElement &&
+        (event.target.isContentEditable ||
+         ["INPUT", "TEXTAREA", "SELECT"]
+            .includes(event.target.tagName))) return;
+
+    if (event.code === "KeyL") {
+        event.preventDefault();
+        toggleAutoLoot();
+    }
+
+    if (event.code === "KeyE") {
+        event.preventDefault();
+        collectGroundLoot(event.shiftKey);
+    }
+});
+
+// ==================== LOOT HUD UPDATE ====================
+function updateLootHUD(delta) {
+    autoLootToggle.textContent =
+        `Auto Loot: ${player.autoLoot ? "ON" : "OFF"}`;
+
+    autoLootToggle.setAttribute(
+        "aria-pressed", String(player.autoLoot)
+    );
+
+    autoLootToggle.disabled = !playerStats.isAlive();
+
+    const nearby = groundLootManager.getNearbyLoot(player);
+
+    nearbyLootText.hidden = nearby.length === 0;
+
+    if (nearby.length > 0) {
+        const nearest = nearby[0];
+
+        nearbyLootText.textContent =
+            `[E] ${nearest.itemName} ×${nearest.quantity}`;
+    }
+
+    lootStatusTimer = Math.max(
+        0, lootStatusTimer - delta
+    );
+
+    if (lootStatusTimer === 0) {
+        lootStatus.textContent = "";
+    }
+}
+
 // ==================== HUD UPDATE ====================
 function updateHUD() {
     document.getElementById("level").textContent =
@@ -117,6 +240,12 @@ function updateHUD() {
 
     document.getElementById("gold").textContent =
         playerStats.gold;
+
+    document.getElementById("inventory-used").textContent =
+        player.inventory.getUsedSlots();
+
+    document.getElementById("inventory-capacity").textContent =
+        player.inventory.capacity;
 }
 
 // ==================== DEATH SCREEN ====================
@@ -200,6 +329,8 @@ function animate() {
     playerManager.updateProgression(delta);
 
     updateHUD();
+    
+    updateLootHUD(delta);
     
     updateDeathScreen();
 

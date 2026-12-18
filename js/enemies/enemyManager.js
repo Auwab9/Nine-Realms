@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import { Slime } from './slime.js';
 
 export class EnemyManager {
-    constructor(world, player, playerStats, checkCollision) {
+    constructor(world, player, playerStats, checkCollision, lootManager, groundLootManager) {
         this.world = world;
         this.player = player;
         this.playerStats = playerStats;
         this.checkCollision = checkCollision;
+        this.lootManager = lootManager;
+        this.groundLootManager = groundLootManager;
         this.enemies = [];
         this.respawnQueue = [];
         this.respawnDelay = 10;
@@ -563,13 +565,55 @@ export class EnemyManager {
         this.updateRespawns(delta);
     }
 
+    // ==================== ENEMY REWARDS ====================
+    distributeRewards(enemy) {
+        if (enemy.alive || enemy.rewardsDistributed) return;
+
+        enemy.rewardsDistributed = true;
+
+        // Guaranteed rewards
+        this.playerStats.xp += enemy.xpReward;
+        this.playerStats.gold += enemy.goldReward;
+
+        // Generate randomized item rewards
+        if (!enemy.lootTableId) return;
+
+        const drops = this.lootManager.generateLoot(
+            enemy.lootTableId
+        );
+
+        for (const drop of drops) {
+            let remaining = drop.quantity;
+
+            // Automatic loot collection
+            if (this.player.autoLoot &&
+                this.playerStats.isAlive()) {
+                remaining -= this.player.inventory.addItem(
+                    drop.itemId, remaining
+                );
+            }
+
+            // Manual loot or inventory overflow
+            if (remaining > 0) {
+                this.groundLootManager.spawnLoot(
+                    drop.itemId,
+                    remaining,
+                    enemy.position.x,
+                    enemy.position.y,
+                    this.player.playerId
+                );
+            }
+        }
+    }
+
     // Remove defeated enemies and distribute rewards
     removeDefeatedEnemies() {
         this.enemies = this.enemies.filter(enemy => {
             if (enemy.alive) return true;
 
-            this.playerStats.xp += enemy.xpReward;
-            this.playerStats.gold += enemy.goldReward;
+            // this.playerStats.xp += enemy.xpReward; /*Remove*/
+            // this.playerStats.gold += enemy.goldReward; /*Remove*/
+            this.distributeRewards(enemy);
                         
             // Schedule enemy respawn
             if (enemy.respawnType !== "none") {
