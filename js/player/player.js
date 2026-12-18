@@ -24,6 +24,9 @@ export class Player extends THREE.Group {
 
         // Connect equipment to character statistics
         this.stats.setEquipment(this.equipment);
+        
+        // Independent consumable cooldowns
+        this.itemCooldowns = new Map();
 
         // Multiplayer properties
         this.isLocalPlayer = false;
@@ -113,6 +116,79 @@ export class Player extends THREE.Group {
 
     getFacingAngle() {
         return this.rotation.z + Math.PI / 2;
+    }
+
+    // ==================== CONSUMABLE COOLDOWNS ====================
+    getItemCooldownKey(item) {
+        return item.cooldownGroup
+            ? `group:${item.cooldownGroup}`
+            : `item:${item.id}`;
+    }
+
+    getItemCooldown(itemId) {
+        const item = this.inventory.itemDatabase.getItem(itemId);
+
+        if (!item) return 0;
+
+        return this.itemCooldowns.get(
+            this.getItemCooldownKey(item)
+        ) ?? 0;
+    }
+
+    // ==================== CONSUMABLE USAGE ====================
+    useItem(itemId) {
+        const item = this.inventory.itemDatabase.getItem(itemId);
+
+        // Validate item and player requirements
+        if (!item ||
+            !item.isConsumable() ||
+            !item.canUse(this) ||
+            !this.inventory.hasItem(itemId)) {
+            return false;
+        }
+
+        // Prevent usage during cooldown
+        if (this.getItemCooldown(itemId) > 0)
+            return false;
+
+        const healing = item.effects.heal ?? 0;
+
+        // Prevent wasting healing items at full health
+        if (!Number.isFinite(healing) ||
+            healing <= 0 ||
+            this.stats.health >= this.stats.maxHealth) {
+            return false;
+        }
+
+        // Consume one item
+        if (!this.inventory.removeItem(itemId, 1))
+            return false;
+
+        // Apply healing
+        this.stats.heal(healing);
+
+        // Activate cooldown
+        if (item.cooldown > 0) {
+            this.itemCooldowns.set(
+                this.getItemCooldownKey(item),
+                item.cooldown
+            );
+        }
+
+        return true;
+    }
+
+    // ==================== COOLDOWN UPDATE ====================
+    updateItemCooldowns(delta) {
+        for (const [key, remaining] of this.itemCooldowns) {
+            const time = Math.max(0, remaining - delta);
+
+            if (time === 0) {
+                this.itemCooldowns.delete(key);
+            } else {
+                this.itemCooldowns.set(key, time);
+            }
+        }
     }
 
     // ==================== RESPAWN ====================

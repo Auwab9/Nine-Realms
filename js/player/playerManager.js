@@ -104,6 +104,12 @@ export class PlayerManager {
 
     // ==================== PLAYER UPDATE ====================
     update(delta, enemies) {
+        // Update independent player cooldowns
+        for (const player of this.players.values()) {
+            player.updateItemCooldowns(delta);
+        }
+
+        // Update local player controls
         if (!this.localPlayer) return;
 
         this.localController.update(delta, enemies);

@@ -46,7 +46,6 @@ const respawnManager = new RespawnManager(spawnManager);
 // ==================== ITEM MANAGEMENT ====================
 const itemDatabase = new ItemDatabase();
 
-
 // ==================== PLAYER MANAGEMENT ====================
 const playerManager = new PlayerManager(
     worldManager,
@@ -54,7 +53,6 @@ const playerManager = new PlayerManager(
     respawnManager,
     itemDatabase
 );
-
 
 const player = playerManager.createLocalPlayer(
     "local_player", "Player"
