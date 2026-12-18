@@ -19,6 +19,8 @@ export class Item {
         equipmentSlot = null,
         stats = {},
         effects = {},
+        cooldown = 0,
+        cooldownGroup = null,
         icon = null
     }) {
         // Identity
@@ -51,6 +53,10 @@ export class Item {
         this.equipmentSlot = equipmentSlot;
         this.stats = { ...stats };
         this.effects = { ...effects };
+
+        // Cooldown properties (seconds)
+        this.cooldown = cooldown;
+        this.cooldownGroup = cooldownGroup;
 
         // Appearance
         this.icon = icon;

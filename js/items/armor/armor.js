@@ -4,19 +4,19 @@ import { Item } from '../item.js';
 // ==================== ARMOR DEFINITIONS ====================
 export const armor = [
 
-    // Starter armor
+    // Starter clothing
     new Item({
         id: "cloth_tunic",
         name: "Cloth Tunic",
-        description: "A simple tunic made from woven cloth.",
+        description: "Simple clothing offering minimal protection.",
         type: "armor",
         rarity: "common",
         requiredLevel: 1,
-        value: 10,
+        value: 5,
         weight: 0.5,
         equipmentSlot: "chest",
         stats: {
-            defense: 2
+            defense: 1
         }
     }),
 
@@ -24,31 +24,47 @@ export const armor = [
     new Item({
         id: "leather_armor",
         name: "Leather Armor",
-        description: "Lightweight armor made from hardened leather.",
+        description: "Lightweight armor offering flexible protection.",
         type: "armor",
         rarity: "common",
         requiredLevel: 1,
-        value: 35,
+        value: 30,
         weight: 2,
         equipmentSlot: "chest",
         stats: {
-            defense: 5
+            defense: 3
         }
     }),
 
     // Iron armor
     new Item({
-        id: "iron_chestplate",
-        name: "Iron Chestplate",
-        description: "A sturdy chestplate forged from iron.",
+        id: "iron_armor",
+        name: "Iron Armor",
+        description: "Heavy armor forged from iron.",
+        type: "armor",
+        rarity: "common",
+        requiredLevel: 3,
+        value: 80,
+        weight: 5,
+        equipmentSlot: "chest",
+        stats: {
+            defense: 7
+        }
+    }),
+
+    // Slime armor
+    new Item({
+        id: "slime_armor",
+        name: "Slime Armor",
+        description: "Flexible armor reinforced with slime material.",
         type: "armor",
         rarity: "uncommon",
         requiredLevel: 3,
         value: 100,
-        weight: 5,
+        weight: 2.5,
         equipmentSlot: "chest",
         stats: {
-            defense: 10
+            defense: 5
         }
     })
 
