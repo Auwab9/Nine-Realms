@@ -7,6 +7,7 @@ export const defaultBindings = {
     moveLeft: ["KeyA", "ArrowLeft"],
     moveRight: ["KeyD", "ArrowRight"],
     sprint: ["ShiftLeft", "ShiftRight"],
+    crouch: ["ControlLeft", "ControlRight"],
     
     // Menus
     systemMenu: ["Escape"],

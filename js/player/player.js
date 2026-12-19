@@ -59,6 +59,17 @@ export class Player extends THREE.Group {
         this.isSprinting = false;
         this.sprintMultiplier = 1.5;
 
+        this.autoRunEnabled = true;
+        this.isAutoRunning = false;
+
+        // Quick sprint preferences and state
+        this.quickSprintMode = "omnidirectional";
+        this.quickSprintAction = null;
+
+        // Crouching state
+        this.isCrouching = false;
+        this.crouchMultiplier = 0.5;
+
         // Respawn state
         this.respawnTimer = 0;
 
@@ -205,6 +216,12 @@ export class Player extends THREE.Group {
         this.rotation.z = 0;
 
         this.stats.restoreHealth();
+
+        // Reset movement states
+        this.isSprinting = false;
+        this.isAutoRunning = false;
+        this.quickSprintAction = null;
+        this.isCrouching = false;
 
         this.visible = true;
         this.respawnTimer = 0;

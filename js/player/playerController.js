@@ -55,6 +55,68 @@ export class PlayerController {
         return Math.max(0.25, multiplier);
     }
 
+    // ==================== CROUCHING ====================
+    updateCrouching() {
+        const player = this.player;
+
+        // Toggle crouching
+        if (this.inputManager.isPressed("crouch")) {
+            player.isCrouching = !player.isCrouching;
+
+            if (player.isCrouching) {
+                player.quickSprintAction = null;
+            }
+
+            return;
+        }
+
+        // Distinguish manual sprint from auto-run activation
+        const manualSprint =
+            this.inputManager.isHeld("sprint", true) &&
+            !this.inputManager.isDoublePressed("sprint");
+
+        // Sprinting exits crouching
+        if (manualSprint ||
+            player.quickSprintAction !== null) {
+            player.isCrouching = false;
+        }
+    }
+
+    // ==================== QUICK SPRINT ====================
+    updateQuickSprint() {
+        const player = this.player;
+
+        const allowedActions =
+            player.quickSprintMode === "omnidirectional"
+                ? [
+                    "moveForward",
+                    "moveBackward",
+                    "moveLeft",
+                    "moveRight"
+                ]
+                : player.quickSprintMode === "forward"
+                    ? ["moveForward"]
+                    : [];
+
+        // End quick sprint when its initiating input is released
+        if (player.quickSprintAction &&
+            (!allowedActions.includes(player.quickSprintAction) ||
+            !this.inputManager.isHeld(
+                player.quickSprintAction, true
+            ))) {
+            player.quickSprintAction = null;
+        }
+
+        // Detect a new quick sprint
+        for (const action of allowedActions) {
+            if (this.inputManager.isDoublePressed(action) &&
+                this.inputManager.isHeld(action, true)) {
+                player.quickSprintAction = action;
+                break;
+            }
+        }
+    }
+
     // ==================== MOVEMENT ====================
     updateMovement(delta, enemies) {
         const player = this.player;
@@ -63,31 +125,73 @@ export class PlayerController {
 
         player.isSprinting = false;
 
-        if (!player.stats.isAlive()) return;
+        if (!player.stats.isAlive()) {
+            player.isAutoRunning = false;
+            player.quickSprintAction = null;
+            player.isCrouching = false;
+            return;
+        }
+
+        this.updateQuickSprint();
+
+        // Read manual movement inputs
+        const forward = this.inputManager.isHeld("moveForward", true);
+        const backward = this.inputManager.isHeld("moveBackward", true);
+        const left = this.inputManager.isHeld("moveLeft", true);
+        const right = this.inputManager.isHeld("moveRight", true);
+
+        const hasManualMovement =
+            forward || backward || left || right;
+
+        // Toggle auto-run using double-tap
+        if (player.autoRunEnabled &&
+            this.inputManager.isDoublePressed("sprint")) {
+            player.isAutoRunning = !player.isAutoRunning;
+        }
+
+        // Cancel auto-run when manual movement is detected
+        if (!player.autoRunEnabled || hasManualMovement) {
+            player.isAutoRunning = false;
+        }
+
+        // Apply manual movement
+        if (forward) this.movement.y += 1;
+        if (backward) this.movement.y -= 1;
+        if (left) this.movement.x -= 1;
+        if (right) this.movement.x += 1;
+
+        this.updateCrouching();
+
+        // Apply automatic forward movement
+        if (player.isAutoRunning) {
+            const facing = player.getFacingAngle();
+
+            this.movement.set(
+                Math.cos(facing),
+                Math.sin(facing)
+            );
+        }
         
-        if (this.inputManager.isHeld("moveForward", true))
-            this.movement.y += 1;
-
-        if (this.inputManager.isHeld("moveBackward", true))
-            this.movement.y -= 1;
-
-        if (this.inputManager.isHeld("moveLeft", true))
-            this.movement.x -= 1;
-
-        if (this.inputManager.isHeld("moveRight", true))
-            this.movement.x += 1;
-
         if (this.movement.lengthSq() > 0) {
             this.movement.normalize();
 
-            player.isSprinting = this.inputManager.isHeld("sprint", true);
+            
+            // Manual or quick sprint activation
+            player.isSprinting = !player.isCrouching &&
+                (this.inputManager.isHeld("sprint", true) ||
+                player.quickSprintAction !== null);
 
-            const sprintMultiplier = player.isSprinting
-                ? player.sprintMultiplier
-                : 1;
+            // Determine movement speed multiplier
+            let speedMultiplier = 1;
+
+            if (player.isCrouching) {
+                speedMultiplier = player.crouchMultiplier;
+            } else if (player.isSprinting) {
+                speedMultiplier = player.sprintMultiplier;
+            }
 
             // Calculate adjusted movement speed
-            const movementSpeed = player.stats.speed * sprintMultiplier;
+            const movementSpeed = player.stats.speed * speedMultiplier;
 
             let nextX = player.position.x +
                 this.movement.x * movementSpeed * delta;
