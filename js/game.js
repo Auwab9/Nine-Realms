@@ -330,7 +330,11 @@ function animate() {
 
     // Continuous automatic ground loot collection
     if (player.autoLoot && playerStats.isAlive()) {
-        groundLootManager.collectNearby(player);
+        const collected = groundLootManager.collectNearby(player);
+
+        if (collected > 0) {
+            showLootStatus(`Automatically collected ${collected} item(s)`);
+        }
     }
 
     updateHUD();
