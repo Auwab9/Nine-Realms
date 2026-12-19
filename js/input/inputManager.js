@@ -118,10 +118,22 @@ export class InputManager {
     }
 
     // ==================== ACTION CHECKS ====================
-    isHeld(action) {
-        return (this.bindings[action] ?? []).some(
-            input => this.heldInputs.has(input)
-        );
+    isHeld(action, ignoreModifiers = false) {
+        const bindings = this.bindings[action] ?? [];
+
+        if (!ignoreModifiers) {
+            return bindings.some(
+                input => this.heldInputs.has(input)
+            );
+        }
+
+        return bindings.some(input => {
+            if (input.includes("+")) {
+                return this.heldInputs.has(input);
+            }
+
+            return this.activeInputs.has(input);
+        });
     }
 
     isPressed(action) {

@@ -20,7 +20,7 @@ export const defaultBindings = {
     dropItem: ["KeyQ"],
 
     // Combat and usage
-    attack: ["Mouse0", "KeyK", "Space"],
+    attack: ["Mouse0", "KeyK", "KeyF", "Space"],
     use: ["Mouse2"],
     reload: ["KeyR"]
 };

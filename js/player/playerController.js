@@ -62,17 +62,17 @@ export class PlayerController {
         this.movement.set(0, 0);
 
         if (!player.stats.isAlive()) return;
-
-        if (this.inputManager.isHeld("moveForward"))
+        
+        if (this.inputManager.isHeld("moveForward", true))
             this.movement.y += 1;
 
-        if (this.inputManager.isHeld("moveBackward"))
+        if (this.inputManager.isHeld("moveBackward", true))
             this.movement.y -= 1;
 
-        if (this.inputManager.isHeld("moveLeft"))
+        if (this.inputManager.isHeld("moveLeft", true))
             this.movement.x -= 1;
 
-        if (this.inputManager.isHeld("moveRight"))
+        if (this.inputManager.isHeld("moveRight", true))
             this.movement.x += 1;
 
         if (this.movement.lengthSq() > 0) {
