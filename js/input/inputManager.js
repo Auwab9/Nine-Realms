@@ -11,6 +11,11 @@ export class InputManager {
 
         this.activeInputs = new Map();
 
+        // Double-tap detection
+        this.doubleTapWindow = 250;
+        this.lastPressTimes = new Map();
+        this.doublePressedInputs = new Set();
+
         this.enabled = true;
 
         this.initializeInput();
@@ -49,6 +54,18 @@ export class InputManager {
         this.activeInputs.set(physicalCode, inputCode);
         this.heldInputs.add(inputCode);
         this.pressedInputs.add(inputCode);
+
+        // Detect double-tap
+        const now = performance.now();
+        const lastPress = this.lastPressTimes.get(inputCode);
+
+        if (lastPress !== undefined &&
+            now - lastPress <= this.doubleTapWindow) {
+            this.doublePressedInputs.add(inputCode);
+            this.lastPressTimes.delete(inputCode);
+        } else {
+            this.lastPressTimes.set(inputCode, now);
+        }
     }
 
     // ==================== INPUT RELEASE ====================
@@ -152,6 +169,25 @@ export class InputManager {
         );
     }
 
+    // Check whether an action was double-pressed
+    isDoublePressed(action) {
+        return (this.bindings[action] ?? []).some(
+            input => this.doublePressedInputs.has(input)
+        );
+    }
+
+    // Configure double-tap sensitivity
+    setDoubleTapWindow(milliseconds) {
+        if (!Number.isFinite(milliseconds) ||
+            milliseconds <= 0) return false;
+
+        this.doubleTapWindow = milliseconds;
+        this.lastPressTimes.clear();
+        this.doublePressedInputs.clear();
+
+        return true;
+    }
+
     // ==================== KEYBINDING MANAGEMENT ====================
     getBindings(action) {
         return [...(this.bindings[action] ?? [])];
@@ -245,12 +281,15 @@ export class InputManager {
         this.clearInputs();
     }
 
-    // ==================== INPUT STATE ====================
+    // ==================== INPUT STATE ====================    
     clearInputs() {
         this.activeInputs.clear();
         this.heldInputs.clear();
         this.pressedInputs.clear();
         this.releasedInputs.clear();
+
+        this.lastPressTimes.clear();
+        this.doublePressedInputs.clear();
     }
 
     setEnabled(enabled) {
@@ -262,5 +301,6 @@ export class InputManager {
     endFrame() {
         this.pressedInputs.clear();
         this.releasedInputs.clear();
+        this.doublePressedInputs.clear();
     }
 }
