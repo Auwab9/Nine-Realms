@@ -171,29 +171,22 @@ function collectGroundLoot(collectAll = false) {
     );
 }
 
-// ==================== LOOT KEYBOARD INPUT ====================
-window.addEventListener("keydown", event => {
-    if (event.repeat ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.metaKey ||
-        !playerStats.isAlive()) return;
+// ==================== LOOT INPUT ====================
+function updateLootInput() {
+    if (!playerStats.isAlive()) return;
 
-    if (event.target instanceof HTMLElement &&
-        (event.target.isContentEditable ||
-         ["INPUT", "TEXTAREA", "SELECT"]
-            .includes(event.target.tagName))) return;
-
-    if (event.code === "KeyL") {
-        event.preventDefault();
+    if (inputManager.isPressed("toggleAutoLoot")) {
         toggleAutoLoot();
     }
 
-    if (event.code === "KeyE") {
-        event.preventDefault();
-        collectGroundLoot(event.shiftKey);
+    if (inputManager.isPressed("collectItem")) {
+        collectGroundLoot();
     }
-});
+
+    if (inputManager.isPressed("collectAll")) {
+        collectGroundLoot(true);
+    }
+}
 
 // ==================== LOOT HUD UPDATE ====================
 function updateLootHUD(delta) {
@@ -332,6 +325,13 @@ function animate() {
 
     enemyManager.update(delta);
     playerManager.updateProgression(delta);
+
+    updateLootInput();
+
+    // Continuous automatic ground loot collection
+    if (player.autoLoot && playerStats.isAlive()) {
+        groundLootManager.collectNearby(player);
+    }
 
     updateHUD();
     
