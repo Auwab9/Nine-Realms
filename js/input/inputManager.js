@@ -30,6 +30,13 @@ export class InputManager {
         return modifiers.join("+");
     }
 
+    // ==================== BINDING DETECTION ====================
+    isBound(inputCode) {
+        return Object.values(this.bindings).some(
+            inputs => inputs.includes(inputCode)
+        );
+    }
+
     // ==================== INPUT PRESS ====================
     pressInput(physicalCode, inputCode) {
         if (!this.enabled ||
@@ -55,19 +62,26 @@ export class InputManager {
     // ==================== KEYBOARD AND MOUSE ====================
     initializeInput() {
         window.addEventListener("keydown", event => {
-            if (!this.enabled || event.repeat) return;
+            if (!this.enabled) return;
 
             if (event.target instanceof HTMLElement &&
                 (event.target.isContentEditable ||
-                 ["INPUT", "TEXTAREA", "SELECT"]
-                    .includes(event.target.tagName))) return;
+                event.target.closest(
+                    "input, textarea, select, button, a"
+                ))) return;
 
             const inputCode =
                 this.getInputCode(event, event.code);
 
+            if (this.isBound(inputCode)) {
+                event.preventDefault();
+            }
+
+            if (event.repeat) return;
+
             this.pressInput(event.code, inputCode);
         });
-
+        
         window.addEventListener("keyup", event => {
             this.releaseInput(event.code);
         });
@@ -78,10 +92,13 @@ export class InputManager {
                 return;
 
             const code = `Mouse${event.button}`;
+            const inputCode = this.getInputCode(event, code);
 
-            this.pressInput(
-                code, this.getInputCode(event, code)
-            );
+            if (this.isBound(inputCode)) {
+                event.preventDefault();
+            }
+
+            this.pressInput(code, inputCode);
         });
 
         window.addEventListener("mouseup", event => {
@@ -117,6 +134,99 @@ export class InputManager {
         return (this.bindings[action] ?? []).some(
             input => this.releasedInputs.has(input)
         );
+    }
+
+    // ==================== KEYBINDING MANAGEMENT ====================
+    getBindings(action) {
+        return [...(this.bindings[action] ?? [])];
+    }
+
+    getAllBindings() {
+        return structuredClone(this.bindings);
+    }
+
+    getBindingConflict(action, inputCode) {
+        for (const [otherAction, inputs] of
+            Object.entries(this.bindings)) {
+            if (otherAction !== action &&
+                inputs.includes(inputCode)) {
+                return otherAction;
+            }
+        }
+
+        return null;
+    }
+
+    addBinding(action, inputCode) {
+        if (!Object.hasOwn(this.bindings, action) ||
+            typeof inputCode !== "string" ||
+            !inputCode.trim()) return false;
+
+        if (this.getBindingConflict(action, inputCode))
+            return false;
+
+        if (this.bindings[action].includes(inputCode))
+            return false;
+
+        this.bindings[action].push(inputCode);
+        this.clearInputs();
+
+        return true;
+    }
+
+    removeBinding(action, inputCode) {
+        if (!Object.hasOwn(this.bindings, action))
+            return false;
+
+        const index = this.bindings[action].indexOf(inputCode);
+
+        if (index === -1) return false;
+
+        this.bindings[action].splice(index, 1);
+        this.clearInputs();
+
+        return true;
+    }
+
+    replaceBinding(action, oldInput, newInput) {
+        if (!Object.hasOwn(this.bindings, action) ||
+            typeof newInput !== "string" ||
+            !newInput.trim()) return false;
+
+        const index = this.bindings[action].indexOf(oldInput);
+
+        if (index === -1) return false;
+        if (oldInput === newInput) return true;
+
+        if (this.getBindingConflict(action, newInput) ||
+            this.bindings[action].includes(newInput))
+            return false;
+
+        this.bindings[action][index] = newInput;
+        this.clearInputs();
+
+        return true;
+    }
+
+    // ==================== RESET KEYBINDINGS ====================
+    resetBinding(action) {
+        if (!Object.hasOwn(defaultBindings, action))
+            return false;
+
+        for (const input of defaultBindings[action]) {
+            if (this.getBindingConflict(action, input))
+                return false;
+        }
+
+        this.bindings[action] = [...defaultBindings[action]];
+        this.clearInputs();
+
+        return true;
+    }
+
+    resetAllBindings() {
+        this.bindings = structuredClone(defaultBindings);
+        this.clearInputs();
     }
 
     // ==================== INPUT STATE ====================

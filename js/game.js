@@ -8,6 +8,7 @@ import { RespawnManager } from './spawn/respawnManager.js';
 import { ItemDatabase } from './items/itemDatabase.js';
 import { LootManager } from './loot/lootManager.js';
 import { GroundLootManager } from './loot/groundLootManager.js';
+import { InputManager } from './input/inputManager.js';
 
 // ==================== SCENE ====================
 const scene = new THREE.Scene();
@@ -37,6 +38,9 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.getElementById("game-container")
     .appendChild(renderer.domElement);
 
+// ==================== INPUT MANAGEMENT ====================
+const inputManager = new InputManager();
+
 // ==================== WORLD MANAGEMENT ====================
 const worldManager = new WorldManager(scene);
 const world = worldManager.loadWorld("starting_region");
@@ -59,7 +63,8 @@ const playerManager = new PlayerManager(
     worldManager,
     spawnManager,
     respawnManager,
-    itemDatabase
+    itemDatabase,
+    inputManager
 );
 
 const player = playerManager.createLocalPlayer(
@@ -335,6 +340,8 @@ function animate() {
     updateDeathScreen();
 
     renderer.render(scene, camera);
+
+    inputManager.endFrame();
 }
 
 animate();

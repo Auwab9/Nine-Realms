@@ -4,11 +4,12 @@ import { PlayerController } from './playerController.js';
 
 // ==================== PLAYER MANAGER ====================
 export class PlayerManager {
-    constructor(worldManager, spawnManager, respawnManager, itemDatabase) {
+    constructor(worldManager, spawnManager, respawnManager, itemDatabase, inputManager) {
     this.worldManager = worldManager;
     this.spawnManager = spawnManager;
     this.respawnManager = respawnManager;
     this.itemDatabase = itemDatabase;
+    this.inputManager = inputManager;
 
     this.players = new Map();
 
@@ -65,7 +66,8 @@ export class PlayerManager {
 
         this.localController = new PlayerController(
             player,
-            this.worldManager
+            this.worldManager,
+            this.inputManager
         );
 
         return player;

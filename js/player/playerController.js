@@ -3,9 +3,10 @@ import * as THREE from 'three';
 
 // ==================== PLAYER CONTROLLER ====================
 export class PlayerController {
-    constructor(player, worldManager) {
+    constructor(player, worldManager, inputManager) {
         this.player = player;
         this.worldManager = worldManager;
+        this.inputManager = inputManager;
 
         this.keys = {};
         this.movement = new THREE.Vector2();

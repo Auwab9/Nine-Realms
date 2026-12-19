@@ -14,13 +14,13 @@ export const defaultBindings = {
     inventory: ["KeyI"],
 
     // Looting
-    collect: ["KeyE"],
+    collectItem: ["KeyE"],
     toggleAutoLoot: ["Shift+KeyE"],
     collectAll: ["Shift+KeyI"],
     dropItem: ["KeyQ"],
 
-    // Combat
+    // Combat and usage
     attack: ["Mouse0", "Space"],
-    aimUse: ["Mouse2"],
+    use: ["Mouse2"],
     reload: ["KeyR"]
 };
