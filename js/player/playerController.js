@@ -8,32 +8,9 @@ export class PlayerController {
         this.worldManager = worldManager;
         this.inputManager = inputManager;
 
-        this.keys = {};
         this.movement = new THREE.Vector2();
 
         this.player.moveIntent = this.movement;
-
-        this.initializeInput();
-    }
-
-    // ==================== KEYBOARD INPUT ====================
-    initializeInput() {
-        window.addEventListener("keydown", event => {
-            this.keys[event.code] = true;
-
-            if (["ArrowUp", "ArrowDown", "ArrowLeft",
-                 "ArrowRight", "Space"].includes(event.code)) {
-                event.preventDefault();
-            }
-        });
-
-        window.addEventListener("keyup", event => {
-            this.keys[event.code] = false;
-        });
-
-        window.addEventListener("blur", () => {
-            this.keys = {};
-        });
     }
 
     // ==================== ENEMY COLLISION ====================
@@ -81,21 +58,21 @@ export class PlayerController {
     // ==================== MOVEMENT ====================
     updateMovement(delta, enemies) {
         const player = this.player;
+        
+        this.movement.set(0, 0);
 
         if (!player.stats.isAlive()) return;
 
-        this.movement.set(0, 0);
-
-        if (this.keys["KeyW"] || this.keys["ArrowUp"])
+        if (this.inputManager.isHeld("moveForward"))
             this.movement.y += 1;
 
-        if (this.keys["KeyS"] || this.keys["ArrowDown"])
+        if (this.inputManager.isHeld("moveBackward"))
             this.movement.y -= 1;
 
-        if (this.keys["KeyA"] || this.keys["ArrowLeft"])
+        if (this.inputManager.isHeld("moveLeft"))
             this.movement.x -= 1;
 
-        if (this.keys["KeyD"] || this.keys["ArrowRight"])
+        if (this.inputManager.isHeld("moveRight"))
             this.movement.x += 1;
 
         if (this.movement.lengthSq() > 0) {
@@ -159,7 +136,8 @@ export class PlayerController {
 
         if (!player.stats.isAlive()) return;
 
-        if (this.keys["Space"] &&
+        if ((this.inputManager.isHeld("attack") ||
+            this.inputManager.isPressed("attack")) &&
             player.attackCooldown === 0) {
 
             player.attackCooldown = player.attackDelay;
