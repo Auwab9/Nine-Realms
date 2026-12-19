@@ -20,10 +20,14 @@ export class InputManager {
     getInputCode(event, code) {
         const modifiers = [];
 
-        if (event.ctrlKey) modifiers.push("Ctrl");
-        if (event.altKey) modifiers.push("Alt");
-        if (event.shiftKey) modifiers.push("Shift");
-        if (event.metaKey) modifiers.push("Meta");
+        if (event.ctrlKey && !code.startsWith("Control"))
+            modifiers.push("Ctrl");
+        if (event.altKey && !code.startsWith("Alt"))
+            modifiers.push("Alt");
+        if (event.shiftKey && !code.startsWith("Shift"))
+            modifiers.push("Shift");
+        if (event.metaKey && !code.startsWith("Meta"))
+            modifiers.push("Meta");
 
         modifiers.push(code);
 

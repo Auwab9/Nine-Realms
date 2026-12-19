@@ -6,7 +6,8 @@ export const defaultBindings = {
     moveBackward: ["KeyS", "ArrowDown"],
     moveLeft: ["KeyA", "ArrowLeft"],
     moveRight: ["KeyD", "ArrowRight"],
-
+    sprint: ["ShiftLeft", "ShiftRight"],
+    
     // Menus
     systemMenu: ["Escape"],
     gameMenu: ["Tab"],

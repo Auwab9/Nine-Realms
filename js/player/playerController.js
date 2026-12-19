@@ -61,6 +61,8 @@ export class PlayerController {
         
         this.movement.set(0, 0);
 
+        player.isSprinting = false;
+
         if (!player.stats.isAlive()) return;
         
         if (this.inputManager.isHeld("moveForward", true))
@@ -78,12 +80,20 @@ export class PlayerController {
         if (this.movement.lengthSq() > 0) {
             this.movement.normalize();
 
-            
+            player.isSprinting = this.inputManager.isHeld("sprint", true);
+
+            const sprintMultiplier = player.isSprinting
+                ? player.sprintMultiplier
+                : 1;
+
+            // Calculate adjusted movement speed
+            const movementSpeed = player.stats.speed * sprintMultiplier;
+
             let nextX = player.position.x +
-                this.movement.x * player.stats.speed * delta;
+                this.movement.x * movementSpeed * delta;
 
             let nextY = player.position.y +
-                this.movement.y * player.stats.speed * delta;
+                this.movement.y * movementSpeed * delta;
 
             // Apply enemy movement resistance
             const multiplier = this.getMovementMultiplier(
@@ -91,13 +101,13 @@ export class PlayerController {
             );
 
             nextX = player.position.x +
-                this.movement.x * player.stats.speed *
+                this.movement.x * movementSpeed *
                 delta * multiplier;
 
             nextY = player.position.y +
-                this.movement.y * player.stats.speed *
+                this.movement.y * movementSpeed *
                 delta * multiplier;
-            
+
             // Environmental collision and surface sliding
             this.worldManager.moveWithSliding(
                 player.position,

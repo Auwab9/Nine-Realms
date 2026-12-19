@@ -3,13 +3,15 @@ import * as THREE from 'three';
 import { Slime } from './slime.js';
 
 export class EnemyManager {
-    constructor(world, player, playerStats, checkCollision, lootManager, groundLootManager) {
+    constructor(world, player, playerStats, checkCollision, lootManager, groundLootManager, 
+        onLootCollected = null) {
         this.world = world;
         this.player = player;
         this.playerStats = playerStats;
         this.checkCollision = checkCollision;
         this.lootManager = lootManager;
         this.groundLootManager = groundLootManager;
+        this.onLootCollected = onLootCollected;
         this.enemies = [];
         this.respawnQueue = [];
         this.respawnDelay = 10;
@@ -582,15 +584,21 @@ export class EnemyManager {
             enemy.lootTableId
         );
 
+        let totalCollected = 0;
+
         for (const drop of drops) {
             let remaining = drop.quantity;
 
             // Automatic loot collection
             if (this.player.autoLoot &&
                 this.playerStats.isAlive()) {
-                remaining -= this.player.inventory.addItem(
+
+                const collected = this.player.inventory.addItem(
                     drop.itemId, remaining
                 );
+
+                remaining -= collected;
+                totalCollected += collected;
             }
 
             // Manual loot or inventory overflow
@@ -603,6 +611,11 @@ export class EnemyManager {
                     this.player.playerId
                 );
             }
+        }
+
+        // Notify successful automatic collection
+        if (totalCollected > 0) {
+            this.onLootCollected?.(totalCollected);
         }
     }
 

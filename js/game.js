@@ -73,6 +73,23 @@ const player = playerManager.createLocalPlayer(
 
 const playerStats = player.stats;
 
+// ==================== TEMPORARY INVENTORY DEBUG ====================
+window.debugInventory = () => {
+    const items = player.inventory.getSlots().filter(Boolean);
+
+    console.table(items);
+
+    console.log(
+        "Used slots:", player.inventory.getUsedSlots(),
+        "/", player.inventory.capacity
+    );
+
+    console.log(
+        "Total items:",
+        items.reduce((total, item) => total + item.quantity, 0)
+    );
+};
+
 // ==================== ENEMY MANAGEMENT ====================
 const enemyManager = new EnemyManager(
     world,
@@ -80,7 +97,12 @@ const enemyManager = new EnemyManager(
     playerStats,
     (x, y) => worldManager.checkCollision(x, y),
     lootManager,
-    groundLootManager
+    groundLootManager,
+    collected => {
+        showLootStatus(
+            `Automatically collected ${collected} item(s)`
+        );
+    }
 );
 
 enemyManager.spawnEnemies();

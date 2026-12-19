@@ -55,6 +55,10 @@ export class Player extends THREE.Group {
         this.attackDelay = 0.4;
         this.slashTimer = 0;
 
+        // Movement states
+        this.isSprinting = false;
+        this.sprintMultiplier = 1.5;
+
         // Respawn state
         this.respawnTimer = 0;
 
