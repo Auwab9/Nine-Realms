@@ -57,6 +57,43 @@ export class MenuManager {
         return this.openMenu(menuId, tabId);
     }
 
+    // ==================== MENU INPUT ====================
+    updateInput(inputManager) {
+        if (!inputManager.isMenuInputAllowed())
+            return false;
+
+        // System menu or close active menu
+        if (inputManager.isPressed("systemMenu")) {
+            return this.isMenuOpen()
+                ? this.closeMenu()
+                : this.openMenu("systemMenu");
+        }
+
+        // Toggle game menu
+        if (inputManager.isPressed("gameMenu")) {
+            return this.toggleMenu("gameMenu");
+        }
+
+        // Direct map access
+        if (inputManager.isPressed("map")) {
+            return this.toggleMenu("gameMenu", "map");
+        }
+
+        // Direct inventory access
+        if (inputManager.isPressed("inventory")) {
+            return this.toggleMenu("gameMenu", "inventory");
+        }
+
+        return false;
+    }
+
+    // ==================== INPUT CONTEXT SYNCHRONIZATION ====================
+    syncInputContext(inputManager) {
+        const context = this.activeMenu ?? "gameplay";
+
+        return inputManager.setInputContext(context);
+    }
+
     // ==================== MENU STATE ====================
     isMenuOpen(menuId = null) {
         return menuId === null

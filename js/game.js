@@ -9,6 +9,7 @@ import { ItemDatabase } from './items/itemDatabase.js';
 import { LootManager } from './loot/lootManager.js';
 import { GroundLootManager } from './loot/groundLootManager.js';
 import { InputManager } from './input/inputManager.js';
+import { MenuManager } from './ui/menuManager.js';
 
 // ==================== SCENE ====================
 const scene = new THREE.Scene();
@@ -40,6 +41,19 @@ document.getElementById("game-container")
 
 // ==================== INPUT MANAGEMENT ====================
 const inputManager = new InputManager();
+
+// ==================== MENU MANAGEMENT ====================
+const menuManager = new MenuManager();
+
+menuManager.registerMenu(
+    "systemMenu",
+    document.getElementById("system-menu")
+);
+
+menuManager.registerMenu(
+    "gameMenu",
+    document.getElementById("game-menu")
+);
 
 // ==================== WORLD MANAGEMENT ====================
 const worldManager = new WorldManager(scene);
@@ -334,6 +348,17 @@ function updateDeathScreen() {
         remaining > 0 || !spawn;
 }
 
+// ==================== MENU UPDATE ====================
+function updateMenus() {
+    if (!playerStats.isAlive()) {
+        menuManager.closeMenu();
+    } else {
+        menuManager.updateInput(inputManager);
+    }
+
+    menuManager.syncInputContext(inputManager);
+}
+
 // ==================== GAME LOOP ====================
 const clock = new THREE.Clock();
 
@@ -341,6 +366,8 @@ function animate() {
     requestAnimationFrame(animate);
 
     const delta = Math.min(clock.getDelta(), 0.05);
+    
+    updateMenus();
 
     worldManager.update(delta);
 
