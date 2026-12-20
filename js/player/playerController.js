@@ -129,20 +129,30 @@ export class PlayerController {
             player.isCrouching = false;
             return;
         }
+        
+        const gameplayAllowed = this.inputManager.isGameplayInputAllowed();
 
-        this.updateQuickSprint();
+        if (gameplayAllowed) {
+            this.updateQuickSprint();
+        } else {
+            player.quickSprintAction = null;
+        }
 
         // Read manual movement inputs
-        const forward = this.inputManager.isHeld("moveForward", true);
-        const backward = this.inputManager.isHeld("moveBackward", true);
-        const left = this.inputManager.isHeld("moveLeft", true);
-        const right = this.inputManager.isHeld("moveRight", true);
-
+        const forward = gameplayAllowed &&
+            this.inputManager.isHeld("moveForward", true);
+        const backward = gameplayAllowed &&
+            this.inputManager.isHeld("moveBackward", true);
+        const left = gameplayAllowed &&
+            this.inputManager.isHeld("moveLeft", true);
+        const right = gameplayAllowed &&
+            this.inputManager.isHeld("moveRight", true);
         const hasManualMovement =
             forward || backward || left || right;
 
-        // Toggle auto-run using double-tap
-        if (player.autoRunEnabled &&
+        // Toggle auto-run using double-tap        
+        if (gameplayAllowed &&
+            player.autoRunEnabled &&
             this.inputManager.isDoublePressed("sprint")) {
             player.isAutoRunning = !player.isAutoRunning;
         }
@@ -158,7 +168,9 @@ export class PlayerController {
         if (left) this.movement.x -= 1;
         if (right) this.movement.x += 1;
 
-        this.updateCrouching();
+        if (gameplayAllowed) {
+            this.updateCrouching();
+        }
 
         // Apply automatic forward movement
         if (player.isAutoRunning) {
@@ -173,9 +185,9 @@ export class PlayerController {
         if (this.movement.lengthSq() > 0) {
             this.movement.normalize();
 
-            
             // Manual or quick sprint activation
-            player.isSprinting = !player.isCrouching &&
+            player.isSprinting = gameplayAllowed &&
+                !player.isCrouching &&
                 (this.inputManager.isHeld("sprint", true) ||
                 player.quickSprintAction !== null);
 
@@ -248,6 +260,9 @@ export class PlayerController {
 
         if (!player.stats.isAlive()) return;
 
+        if (!this.inputManager.isGameplayInputAllowed())
+            return;
+        
         if ((this.inputManager.isHeld("attack") ||
             this.inputManager.isPressed("attack")) &&
             player.attackCooldown === 0) {

@@ -51,6 +51,67 @@
     <!-- Game logic -->
     <script type="module" src="js/game.js"></script>
 
+    <!-- ==================== SYSTEM MENU ==================== -->
+    <div id="system-menu" class="menu-overlay" hidden>
+        <section class="menu-panel system-menu-panel"
+            aria-labelledby="system-menu-title">
+
+            <h1 id="system-menu-title">System Menu</h1>
+
+            <nav class="system-menu-navigation"
+                aria-label="System navigation">
+
+                <button type="button" data-action="resume">Resume</button>
+                <button type="button" data-action="settings">Settings</button>
+                <button type="button" data-action="controls">Controls</button>
+                <button type="button" data-action="graphics">Graphics</button>
+                <button type="button" data-action="audio">Audio</button>
+                <button type="button" data-action="exit">Exit</button>
+
+            </nav>
+        </section>
+    </div>
+
+    <!-- ==================== GAME MENU ==================== -->
+    <div id="game-menu" class="menu-overlay" hidden>
+        <section class="menu-panel game-menu-panel"
+            aria-labelledby="game-menu-title">
+
+            <header class="menu-header">
+                <h1 id="game-menu-title">Game Menu</h1>
+
+                <button type="button" data-action="close"
+                    aria-label="Close game menu">
+                    &times;
+                </button>
+            </header>
+
+            <div class="game-menu-layout">
+
+                <nav class="game-menu-navigation"
+                    aria-label="Game navigation">
+
+                    <button type="button" data-tab="map">Map</button>
+                    <button type="button" data-tab="quests">Quests</button>
+                    <button type="button" data-tab="character">Character</button>
+                    <button type="button" data-tab="inventory">Inventory</button>
+                    <button type="button" data-tab="equipment">Equipment</button>
+                    <button type="button" data-tab="skills">Skills</button>
+
+                </nav>
+
+                <div id="game-menu-content">
+                    <h2 id="game-menu-tab-title">Map</h2>
+
+                    <div id="game-menu-tab-content">
+                        <p>Content coming soon.</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </div>
+
     <!-- ==================== DEATH SCREEN ==================== -->
     <div id="death-screen" hidden>
         <div id="death-panel">

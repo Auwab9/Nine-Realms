@@ -196,6 +196,9 @@ function collectGroundLoot(collectAll = false) {
 // ==================== LOOT INPUT ====================
 function updateLootInput() {
     if (!playerStats.isAlive()) return;
+    
+    if (!inputManager.isGameplayInputAllowed())
+        return;
 
     if (inputManager.isPressed("toggleAutoLoot")) {
         toggleAutoLoot();

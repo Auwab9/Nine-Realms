@@ -215,3 +215,194 @@ canvas {
     opacity: 0.4;
     cursor: not-allowed;
 }
+
+/* ==================== SHARED MENU STYLING ==================== */
+
+.menu-overlay[hidden] {
+    display: none;
+}
+
+.menu-overlay {
+    position: fixed;
+    inset: 0;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.menu-panel {
+    background: #18231d;
+    color: #e5e0d5;
+
+    border: 1px solid #8c7953;
+    border-radius: 12px;
+
+    padding: 20px;
+    max-height: 100%;
+    overflow: auto;
+
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.menu-panel h1,
+.menu-panel h2 {
+    color: #c9a45c;
+}
+
+.menu-panel button {
+    padding: 12px;
+    min-height: 44px;
+
+    background: #293a30;
+    color: #e5e0d5;
+
+    border: 1px solid #59674e;
+    border-radius: 6px;
+
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.menu-panel button:hover {
+    background: #394b3e;
+}
+
+.menu-panel button:focus-visible {
+    outline: 2px solid #c9a45c;
+    outline-offset: 2px;
+}
+
+.menu-panel button.active {
+    background: #51472f;
+    color: #ead7aa;
+    border-color: #c9a45c;
+}
+
+/* ==================== SYSTEM MENU ==================== */
+
+#system-menu {
+    z-index: 200;
+}
+
+.system-menu-panel {
+    width: 360px;
+    max-width: 100%;
+    text-align: center;
+}
+
+.system-menu-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    margin-top: 20px;
+}
+
+/* ==================== GAME MENU ==================== */
+
+#game-menu {
+    z-index: 100;
+}
+
+.game-menu-panel {
+    width: 1000px;
+    max-width: 100%;
+    height: 650px;
+    max-height: 100%;
+
+    display: flex;
+    flex-direction: column;
+}
+
+.menu-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+
+    border-bottom: 1px solid #465047;
+}
+
+.game-menu-layout {
+    display: flex;
+    flex: 1;
+    gap: 15px;
+
+    min-height: 0;
+}
+
+.game-menu-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    width: 180px;
+    flex-shrink: 0;
+    overflow: auto;
+}
+
+#game-menu-content {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+
+    padding: 15px;
+
+    border: 1px solid #465047;
+    border-radius: 8px;
+
+    overflow: auto;
+}
+
+#game-menu-tab-content {
+    margin-top: 15px;
+}
+
+/* ==================== RESPONSIVE MENU LAYOUT ==================== */
+
+@media (max-width: 800px) {
+    .game-menu-layout {
+        flex-direction: column;
+    }
+
+    .game-menu-navigation {
+        flex-direction: row;
+
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .game-menu-navigation button {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 480px) {
+    .menu-overlay {
+        padding: 8px;
+    }
+
+    .menu-panel {
+        padding: 12px;
+    }
+
+    .game-menu-panel {
+        height: 100%;
+    }
+
+    .menu-header h1 {
+        font-size: 20px;
+    }
+
+    #game-menu-content {
+        padding: 10px;
+    }
+}

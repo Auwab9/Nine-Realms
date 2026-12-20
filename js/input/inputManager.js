@@ -23,6 +23,15 @@ export class InputManager {
 
         this.enabled = true;
 
+        // Input context
+        this.inputContext = "gameplay";
+
+        this.validContexts = new Set([
+            "gameplay",
+            "systemMenu",
+            "gameMenu"
+        ]);
+
         this.initializeInput();
     }
 
@@ -346,6 +355,33 @@ export class InputManager {
     resetAllBindings() {
         this.bindings = structuredClone(defaultBindings);
         this.clearInputs();
+    }
+
+    // ==================== INPUT CONTEXT ====================
+    setInputContext(context) {
+        if (!this.validContexts.has(context))
+            return false;
+
+        if (this.inputContext === context)
+            return true;
+
+        this.clearInputs();
+        this.inputContext = context;
+
+        return true;
+    }
+
+    getInputContext() {
+        return this.inputContext;
+    }
+
+    isGameplayInputAllowed() {
+        return this.enabled &&
+            this.inputContext === "gameplay";
+    }
+
+    isMenuInputAllowed() {
+        return this.enabled;
     }
 
     // ==================== INPUT STATE ====================    
