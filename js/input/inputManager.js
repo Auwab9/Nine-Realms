@@ -16,6 +16,11 @@ export class InputManager {
         this.lastPressTimes = new Map();
         this.doublePressedInputs = new Set();
 
+        // Tap and hold detection
+        this.holdThreshold = 250;
+        this.pressStartTimes = new Map();
+        this.tappedInputs = new Set();
+
         this.enabled = true;
 
         this.initializeInput();
@@ -57,6 +62,7 @@ export class InputManager {
 
         // Detect double-tap
         const now = performance.now();
+        this.pressStartTimes.set(physicalCode, now);
         const lastPress = this.lastPressTimes.get(inputCode);
 
         if (lastPress !== undefined &&
@@ -74,6 +80,16 @@ export class InputManager {
             this.activeInputs.get(physicalCode);
 
         if (!inputCode) return;
+
+        // Detect a short tap
+        const startTime = this.pressStartTimes.get(physicalCode);
+
+        if (startTime !== undefined &&
+            performance.now() - startTime < this.holdThreshold) {
+            this.tappedInputs.add(inputCode);
+        }
+
+        this.pressStartTimes.delete(physicalCode);
 
         this.activeInputs.delete(physicalCode);
         this.heldInputs.delete(inputCode);
@@ -174,6 +190,57 @@ export class InputManager {
         return (this.bindings[action] ?? []).some(
             input => this.doublePressedInputs.has(input)
         );
+    }
+
+    // Check whether an action was tapped
+    isTapped(action) {
+        return (this.bindings[action] ?? []).some(
+            input => this.tappedInputs.has(input)
+        );
+    }
+
+    // Get the longest active hold duration in milliseconds
+    getHeldDuration(action, ignoreModifiers = false) {
+        const bindings = this.bindings[action] ?? [];
+        const now = performance.now();
+
+        let duration = 0;
+
+        for (const [physicalCode, inputCode] of this.activeInputs) {
+            const matches = bindings.some(input =>
+                input === inputCode ||
+                (ignoreModifiers &&
+                    !input.includes("+") &&
+                    input === physicalCode)
+            );
+
+            if (!matches) continue;
+
+            const startTime = this.pressStartTimes.get(physicalCode);
+
+            if (startTime !== undefined) {
+                duration = Math.max(duration, now - startTime);
+            }
+        }
+
+        return duration;
+    }
+
+    // Check whether an action has been deliberately held
+    isLongHeld(action, ignoreModifiers = false) {
+        return this.isHeld(action, ignoreModifiers) &&
+            this.getHeldDuration(action, ignoreModifiers) >=
+                this.holdThreshold;
+    }
+
+    // Configure hold sensitivity
+    setHoldThreshold(milliseconds) {
+        if (!Number.isFinite(milliseconds) ||
+            milliseconds <= 0) return false;
+
+        this.holdThreshold = milliseconds;
+
+        return true;
     }
 
     // Configure double-tap sensitivity
@@ -290,6 +357,9 @@ export class InputManager {
 
         this.lastPressTimes.clear();
         this.doublePressedInputs.clear();
+
+        this.pressStartTimes.clear();
+        this.tappedInputs.clear();
     }
 
     setEnabled(enabled) {
@@ -302,5 +372,6 @@ export class InputManager {
         this.pressedInputs.clear();
         this.releasedInputs.clear();
         this.doublePressedInputs.clear();
+        this.tappedInputs.clear();
     }
 }

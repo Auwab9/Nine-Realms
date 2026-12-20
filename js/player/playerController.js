@@ -70,10 +70,8 @@ export class PlayerController {
             return;
         }
 
-        // Distinguish manual sprint from auto-run activation
-        const manualSprint =
-            this.inputManager.isHeld("sprint", true) &&
-            !this.inputManager.isDoublePressed("sprint");
+        // Require a deliberate hold to exit crouching
+        const manualSprint = this.inputManager.isLongHeld("sprint", true);
 
         // Sprinting exits crouching
         if (manualSprint ||
