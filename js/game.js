@@ -348,12 +348,76 @@ function updateDeathScreen() {
         remaining > 0 || !spawn;
 }
 
+// ==================== MENU INTERFACE ====================
+const systemMenu = document.getElementById("system-menu");
+const gameMenu = document.getElementById("game-menu");
+
+const gameMenuTabTitle =
+    document.getElementById("game-menu-tab-title");
+
+const gameMenuTabButtons =
+    gameMenu.querySelectorAll("[data-tab]");
+
+// ==================== TAB DISPLAY ====================
+function updateGameMenuTab() {
+    const activeTab = menuManager.getActiveTab();
+
+    for (const button of gameMenuTabButtons) {
+        const selected = button.dataset.tab === activeTab;
+
+        button.classList.toggle("active", selected);
+
+        button.setAttribute(
+            "aria-pressed", String(selected)
+        );
+
+        if (selected) {
+            gameMenuTabTitle.textContent =
+                button.textContent.trim();
+        }
+    }
+}
+
+// ==================== MENU BUTTONS ====================
+function closeActiveMenu() {
+    menuManager.closeMenu();
+    menuManager.syncInputContext(inputManager);
+
+    if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+    }
+}
+
+systemMenu.querySelector('[data-action="resume"]')
+    .addEventListener("click", closeActiveMenu);
+
+gameMenu.querySelector('[data-action="close"]')
+    .addEventListener("click", closeActiveMenu);
+
+for (const button of gameMenuTabButtons) {
+    button.addEventListener("click", () => {
+        if (menuManager.selectTab(button.dataset.tab)) {
+            updateGameMenuTab();
+        }
+    });
+}
+
 // ==================== MENU UPDATE ====================
 function updateMenus() {
     if (!playerStats.isAlive()) {
-        menuManager.closeMenu();
+        if (menuManager.isMenuOpen()) {
+            closeActiveMenu();
+        }
     } else {
-        menuManager.updateInput(inputManager);
+        const changed = menuManager.updateInput(inputManager);
+
+        if (changed) {
+            if (document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+            }
+
+            updateGameMenuTab();
+        }
     }
 
     menuManager.syncInputContext(inputManager);

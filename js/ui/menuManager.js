@@ -28,7 +28,9 @@ export class MenuManager {
         this.closeMenu();
 
         this.activeMenu = menuId;
-        this.activeTab = tabId;
+        this.activeTab = menuId === "gameMenu"
+            ? (tabId ?? "map")
+            : null;
 
         this.menus.get(menuId).hidden = false;
 
@@ -55,6 +57,23 @@ export class MenuManager {
         }
 
         return this.openMenu(menuId, tabId);
+    }
+
+    // ==================== TAB SELECTION ====================
+    selectTab(tabId) {
+        if (this.activeMenu !== "gameMenu")
+            return false;
+
+        const menu = this.menus.get("gameMenu");
+
+        const validTab = [...menu.querySelectorAll("[data-tab]")]
+            .some(button => button.dataset.tab === tabId);
+
+        if (!validTab) return false;
+
+        this.activeTab = tabId;
+
+        return true;
     }
 
     // ==================== MENU INPUT ====================
